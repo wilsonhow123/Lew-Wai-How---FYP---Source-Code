@@ -1,9 +1,8 @@
-"""Plain language description of every field that can appear in the chart of one result.
-
-The website shows these texts under the chart. The summary writer uses the same texts.
-"""
+# Plain language description of every field in the chart.
+# The website shows these under the chart, and the Gemini prompt uses the same texts.
 from .summary import SHORT_LABELS
 
+# What each field means
 _HOW = {
     "Dislikes_sentiment": "How positive or negative the Dislikes comment sounds. It runs from -1 (very negative) to +1 (very positive).",
     "Likes_sentiment": "How positive or negative the Likes comment sounds. It runs from -1 (very negative) to +1 (very positive).",
@@ -21,6 +20,8 @@ _HOW = {
     "Title": "The job title you entered. Spelling is corrected, and a title that is rare in the data is grouped as other.",
 }
 
+# Short names for the chart
 _LABELS = dict(SHORT_LABELS, Place="Location", Title="Job title")
 
+# Final dict: field -> {label, how}
 FIELD_INFO = {name: {"label": _LABELS[name], "how": how} for name, how in _HOW.items()}

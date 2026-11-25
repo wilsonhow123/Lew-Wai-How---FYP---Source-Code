@@ -1,5 +1,6 @@
-"""Short labels for the SHAP chart and the natural language summary of one result."""
+# Short labels for the SHAP chart and the plain-English summary of one result.
 
+# Field name -> label shown in the chart
 SHORT_LABELS = {
     "Dislikes_sentiment": "Tone of Dislikes",
     "Likes_sentiment": "Tone of Likes",
@@ -15,6 +16,7 @@ SHORT_LABELS = {
     "Dislikes_topic_2_work_life_balance": "Work-life balance",
 }
 
+# Wording for the keyword fields
 KEYWORD_PHRASES = {
     "Dislikes_kw_compensation_ratio": "pay and benefit words",
     "Dislikes_kw_culture_ratio": "culture and team words",
@@ -22,6 +24,7 @@ KEYWORD_PHRASES = {
     "Dislikes_kw_management_ratio": "management words",
 }
 
+# Suggested follow-up for each group
 ADVICE = {
     "Low": "No action is needed now. Regular check-ins will keep this employee engaged.",
     "Medium": "A short conversation with this employee is a good idea to understand the concerns early.",
@@ -29,6 +32,7 @@ ADVICE = {
 }
 
 
+# Chart label of a field (Place and Title also show the value)
 def short_label(feature, value):
     if feature == "Place":
         return f"Location: {value}"
@@ -37,6 +41,7 @@ def short_label(feature, value):
     return SHORT_LABELS.get(feature, feature)
 
 
+# Turn a sentiment score (-1 to 1) into a word
 def _tone(v):
     if v <= -0.5:
         return "strongly negative"
@@ -55,8 +60,8 @@ def _topic_name(feature):
     return rest.split("_", 1)[1].replace("_", " ")
 
 
+# Describe one field and its value in a few words
 def phrase(feature, value):
-    """Describe one feature and its input value in a few words."""
     if feature == "Dislikes_sentiment":
         return f"a {_tone(value)} Dislikes comment"
     if feature == "Likes_sentiment":
@@ -89,11 +94,10 @@ def phrase(feature, value):
     return feature
 
 
+# Build the summary as a list of short sentences.
+# contributions: list of {feature, input, value}, value = SHAP value for the High class.
+# threshold is not used here.
 def build_summary(title, category, probabilities, threshold, contributions, main_topics, swapped):
-    """Return the summary as a list of short paragraphs.
-
-    contributions: list of dicts with keys feature, input and value (SHAP value for the High class).
-    """
     pct = lambda p: f"{round(p * 100)}%"
     who = f"This {title}" if title else "This employee"
     lines = [f"{who} is placed in the {category} turnover intention group."]
@@ -107,6 +111,7 @@ def build_summary(title, category, probabilities, threshold, contributions, main
             f"so {category} is the closest group."
         )
 
+    # Biggest raising and lowering fields (top 3 each)
     ranked = sorted(contributions, key=lambda c: abs(c["value"]), reverse=True)
     up = [c for c in ranked if c["value"] > 0][:3]
     down = [c for c in ranked if c["value"] < 0][:3]
@@ -118,6 +123,7 @@ def build_summary(title, category, probabilities, threshold, contributions, main
     if down:
         lines.append("What lowered the risk most: " + "; ".join(phrase(c["feature"], c["input"]) for c in down) + ".")
 
+    # Main topics
     if main_topics.get("Dislikes"):
         lines.append(f"The Dislikes comment is mainly about {main_topics['Dislikes'].lower()}.")
     if main_topics.get("Likes"):
@@ -126,5 +132,6 @@ def build_summary(title, category, probabilities, threshold, contributions, main
     if swapped:
         lines.append("The Likes and Dislikes text looked reversed, so the two were switched before scoring.")
 
+    # Closing advice
     lines.append(ADVICE[category])
     return lines

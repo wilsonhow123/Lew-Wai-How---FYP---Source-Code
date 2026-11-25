@@ -1,3 +1,5 @@
+# Flask server: API routes (health, glossary, predict, explain) and the website files.
+# Run from the backend folder, for example: waitress-serve app:app
 import logging
 import os
 import threading
@@ -6,6 +8,7 @@ import traceback
 from flask import Flask, abort, jsonify, request, send_from_directory
 from flask_cors import CORS
 
+# Importing pipeline sets NUMBA_NUM_THREADS
 import pipeline  # noqa: F401  (sets NUMBA_NUM_THREADS before numba is imported)
 from pipeline import llm
 from pipeline.glossary import FIELD_INFO
@@ -18,18 +21,20 @@ from pipeline.config import (
     MODELS_DIR,
 )
 
+# Log format shown in the terminal
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("turnover.app")
 
 
+# Loads the models once (lazy, thread safe). A failed load is kept as a message so the API can report it.
 class PredictorHolder:
-    """Loads the models once. A failed load is kept as a message so the API can report it."""
 
     def __init__(self, predictor=None):
         self.predictor = predictor
         self.error = None
         self._lock = threading.Lock()
 
+    # Return the predictor, loading it on the first call
     def get(self):
         if self.predictor is not None:
             return self.predictor
@@ -47,10 +52,12 @@ class PredictorHolder:
         return self.predictor
 
 
+# Turn any value into clean text, cut to the maximum length
 def read_text(value):
     return "" if value is None else str(value).strip()[:MAX_TEXT_CHARS]
 
 
+# Check the request body and return a clean list of employees
 def parse_employees(payload):
     if not isinstance(payload, dict) or not isinstance(payload.get("employees"), list):
         raise ValueError('The request must contain a list called "employees".')
@@ -58,6 +65,7 @@ def parse_employees(payload):
     items = payload["employees"]
     if not items:
         raise ValueError("The list of employees is empty.")
+    
     if len(items) > MAX_EMPLOYEES:
         raise ValueError(f"Too many employees. The limit is {MAX_EMPLOYEES} per request.")
 
@@ -78,6 +86,7 @@ def parse_employees(payload):
     return employees
 
 
+# Build the Flask app. preload=True loads the models when the server starts.
 def create_app(predictor=None, preload=False):
     app = Flask(__name__, static_folder=None)
     CORS(app)
@@ -86,6 +95,7 @@ def create_app(predictor=None, preload=False):
     if preload:
         holder.get()
 
+    # Server and model status (used to check that everything is set up)
     @app.get("/api/health")
     def health():
         ready = holder.predictor is not None
@@ -105,6 +115,7 @@ def create_app(predictor=None, preload=False):
         # Description of every field in the SHAP chart (shown under the chart)
         return jsonify(FIELD_INFO)
 
+    # Main route: predict turnover intention, priority and group topics for a list of employees
     @app.post("/api/predict")
     def predict():
         payload = request.get_json(silent=True)
@@ -129,6 +140,7 @@ def create_app(predictor=None, preload=False):
             "meta": {"count": len(results), "threshold": CHOSEN_T, "model": "CatBoost"},
         })
 
+    # Ask Gemini to write the summary of one result
     @app.post("/api/explain")
     def explain():
         # Gemini writes the explanation from the model results. The API key stays on the server.
@@ -163,6 +175,7 @@ def create_app(predictor=None, preload=False):
     return app
 
 
+# The object that waitress / flask run
 app = create_app(preload=os.environ.get("PRELOAD_MODELS", "1") == "1")
 
 if __name__ == "__main__":

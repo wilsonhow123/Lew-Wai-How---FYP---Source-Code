@@ -1,9 +1,7 @@
-"""Cleaning step of the pipeline.
-
-The text rules and the Title and Place rules are copied from the cleaning() function in main.ipynb.
-The two typo fixing steps need counts from the whole training data.
-Those counts are read from models/preprocess_state.json (see export_preprocess_state.py).
-"""
+# Cleaning step of the pipeline.
+# The rules are copied from the cleaning() function in main.ipynb.
+# Typo fixing needs counts from the training data, read from models/preprocess_state.json
+# (made by export_preprocess_state.py).
 import json
 import re
 import warnings
@@ -33,10 +31,10 @@ from .dictionaries import (
     TITLE_PRE_REPLACE,
 )
 
-# pandas 2.3 prints a notice for Series.replace. The result is the same as in the notebook.
+# Hide a pandas notice. The result is the same as in the notebook.
 warnings.filterwarnings("ignore", category=FutureWarning, message=".*Downcasting behavior in `replace`.*")
 
-# Settings used by the notebook for the typo fixing steps
+# Settings from the notebook for typo fixing
 TITLE_MIN_COUNT = 30
 TITLE_CUTOFF = 80
 PLACE_MIN_COUNT = 30
@@ -46,8 +44,8 @@ PLACE_CUTOFF = 80
 TOP_N = 100          # group_top_titles keeps the 100 most common values and maps the rest to "other"
 
 
+# Values learned from the training data that the cleaning step needs
 class PreprocessState:
-    """Values learned from the whole training data that the cleaning step needs."""
 
     def __init__(self, title_vocab=None, place_known=None, place_vocab=None,
                  top_titles=None, top_places=None, loaded=False):
@@ -59,6 +57,7 @@ class PreprocessState:
         self.top_places = set(top_places) if top_places is not None else None
         self.loaded = loaded
 
+    # Read the json file. If it is missing, an empty state is returned (typo fixing and top 100 grouping are skipped).
     @classmethod
     def load(cls, path):
         path = Path(path)
@@ -78,6 +77,7 @@ class PreprocessState:
 # ---------------------------------------------------------------------------
 # Likes and Dislikes (clean_text in the notebook)
 # ---------------------------------------------------------------------------
+# Basic text cleaning for Likes and Dislikes (lower case, remove links, tags, symbols, repeated words)
 def _normalise_text(series):
     return (series
         .str.lower()
@@ -130,12 +130,14 @@ def _normalise_text(series):
 
 
 
+# Clean the Likes and Dislikes columns
 def clean_text_columns(df):
     df = df.copy()
     for col in ("Likes", "Dislikes"):
         df[col] = _normalise_text(df[col].fillna("").astype(str))
 
         if col == "Dislikes":
+            # Comments like 'nothing' or 'na' become 'no dislike'
             df[col] = df[col].str.replace(NONE_RE, "no dislike", regex=True)
 
         # Replace pseudo-missing values with empty strings
@@ -146,6 +148,7 @@ def clean_text_columns(df):
 # ---------------------------------------------------------------------------
 # Title (clean_title in the notebook)
 # ---------------------------------------------------------------------------
+# Clean one job title. Returns NaN when it is not a usable title.
 def clean_title(title):
     s = str(title)
 
@@ -205,9 +208,8 @@ def clean_title(title):
     return s
 
 
+# Fix spelling in a title: a rare word is replaced by the closest common word (same rule as the notebook)
 def fix_title_typos(title, state):
-    # Same rule as the notebook. A word seen at least 30 times in the training titles is correct.
-    # A rare word is replaced by the closest frequent word when the match is close enough.
     if pd.isna(title) or not state.title_vocab:
         return title
 
@@ -223,8 +225,8 @@ def fix_title_typos(title, state):
 # ---------------------------------------------------------------------------
 # Place (clean_place in the notebook)
 # ---------------------------------------------------------------------------
+# Clean one place (input is already lower case). Returns a standard place or NaN.
 def clean_place(place):
-    # Input is already lower-case and stripped. Returns a clean place or np.nan.
     s = str(place)
 
     # 1. Remove the scraper suffix "(working remotely)" and any other bracket note
@@ -293,9 +295,8 @@ def clean_place(place):
     return s
 
 
+# Fix spelling in a place: a rare place is replaced by the closest common place (same rule as the notebook)
 def fix_place_typos(place, state):
-    # Same rule as the notebook. A place seen more than twice in the training data stays as it is.
-    # A rare place is replaced by the closest frequent place when the match is close enough.
     if pd.isna(place) or not state.place_vocab:
         return place
     if place in state.place_known or len(place) < PLACE_MIN_LEN:
@@ -307,19 +308,20 @@ def fix_place_typos(place, state):
 # ---------------------------------------------------------------------------
 # Title and Place columns (clean_non_ordinal_categorical and group_top_titles in the notebook)
 # ---------------------------------------------------------------------------
+# First step for Title and Place: lower case, strip, remove line breaks
 def basic_categorical(series):
-    # First step of the notebook for every categorical column
     s = series.fillna("").astype(str).str.lower().str.strip()
     return s.str.replace(r"[\n\t\r]+", " ", regex=True)
 
 
+# Last step for Title and Place: remove repeated words, empty values become 'unknown'
 def finish_categorical(series):
-    # Last steps of the notebook for every categorical column
     s = series.astype(object).str.replace(r"\b(\w+)\s+\1\b", r"\1", regex=True)
     s = s.replace(list(PSEUDO_MISSING), np.nan)
     return s.fillna("unknown")
 
 
+# Clean Title and Place, keep Title_full, then group rare values as 'other'
 def clean_categorical_columns(df, state):
     df = df.copy()
 
@@ -331,10 +333,10 @@ def clean_categorical_columns(df, state):
     place = place.map(lambda p: fix_place_typos(p, state))
     place = finish_categorical(place)
 
-    # The full job title is kept before the grouping. It is used only for the retention priority (Title_full in the notebook)
+    # Full title before grouping (used only for the priority level)
     df["Title_full"] = title.astype(object)
 
-    # The notebook keeps the 100 most common values and maps the rest to "other"
+    # Keep the 100 most common values, the rest become "other"
     if state.top_titles is not None:
         title = title.map(lambda v: v if v in state.top_titles else "other")
     if state.top_places is not None:
@@ -345,8 +347,8 @@ def clean_categorical_columns(df, state):
     return df
 
 
+# Input: Likes, Dislikes, Title, Place (raw text). Output: same columns, cleaned (plus Title_full).
 def clean_frame(df, state):
-    """Input columns: Likes, Dislikes, Title, Place (raw text). Output has the same columns, cleaned."""
     df = clean_text_columns(df)
     df = clean_categorical_columns(df, state)
     return df

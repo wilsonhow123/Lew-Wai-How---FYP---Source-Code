@@ -1,4 +1,4 @@
-"""Feature extraction. Follows transforming2 and the keyword part of transforming3 in main.ipynb."""
+# Feature extraction. Follows transforming2 and the keyword part of transforming3 in main.ipynb.
 import pandas as pd
 
 from .config import (
@@ -8,10 +8,12 @@ from .config import (
     SPACY_MODEL,
 )
 
+# Models are loaded on first use, then reused
 _nlp = None
 _sentiment_pipeline = None
 
 
+# spaCy model (for word types and lemmas)
 def get_nlp():
     global _nlp
     if _nlp is None:
@@ -20,6 +22,7 @@ def get_nlp():
     return _nlp
 
 
+# RoBERTa sentiment model
 def get_sentiment_pipeline():
     global _sentiment_pipeline
     if _sentiment_pipeline is None:
@@ -37,6 +40,7 @@ def get_sentiment_pipeline():
     return _sentiment_pipeline
 
 
+# Word count and the share of each word type (noun, verb, pronoun...) per text
 def calculate_word_count_and_pos_features(texts, prefix, batch_size=1000):
     texts = [t if isinstance(t, str) else "" for t in texts]
 
@@ -53,6 +57,7 @@ def calculate_word_count_and_pos_features(texts, prefix, batch_size=1000):
     return pd.DataFrame(rows)
 
 
+# Sentiment = positive score minus negative score (-1 to 1). Empty text gets 0.
 def sentiment_score(texts, batch_size=32):
     texts = list(texts)
     sentiment_scores = [0.0] * len(texts)
@@ -78,6 +83,7 @@ def sentiment_score(texts, batch_size=32):
     return sentiment_scores
 
 
+# Share of words that belong to each keyword group (pay, career, culture...)
 def keyword_ratio_features(texts, categories, prefix, batch_size=1000, binary=False):
     # Map each keyword (lemma) to its category
     lookup = {w: cat for cat, words in categories.items() for w in words}
@@ -101,22 +107,23 @@ def keyword_ratio_features(texts, categories, prefix, batch_size=1000, binary=Fa
     return pd.DataFrame(rows)
 
 
+# Input: cleaned Likes and Dislikes. Output: the frame plus word type, sentiment and keyword features.
+# The Swapped column marks rows where Likes and Dislikes were switched.
 def extract_text_features(df):
-    """Input: cleaned Likes and Dislikes. Output: the frame with flags, POS, sentiment and keyword features.
-
-    The last column group tells which rows had Likes and Dislikes swapped (column Swapped).
-    """
     df = df.copy().reset_index(drop=True)
 
+    # Is a comment given?
     df["Likes_is_provided"] = (df["Likes"].str.strip() != "").astype(int)
     df["Dislikes_is_provided"] = (df["Dislikes"].str.strip() != "").astype(int)
 
+    # Word count and word types
     likes_pos = calculate_word_count_and_pos_features(df["Likes"].tolist(), "Likes")
     dislikes_pos = calculate_word_count_and_pos_features(df["Dislikes"].tolist(), "Dislikes")
     likes_pos.index = df.index
     dislikes_pos.index = df.index
     df = pd.concat([df, likes_pos, dislikes_pos], axis=1)
 
+    # Sentiment
     df["Likes_sentiment"] = sentiment_score(df["Likes"].tolist())
     df["Dislikes_sentiment"] = sentiment_score(df["Dislikes"].tolist())
 

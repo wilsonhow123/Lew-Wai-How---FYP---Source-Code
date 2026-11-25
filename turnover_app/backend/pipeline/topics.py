@@ -1,4 +1,4 @@
-"""Topic probabilities from the saved BERTopic models. Follows fit_topic_flags (test branch) in main.ipynb."""
+# Topic probabilities from the saved BERTopic model. Follows fit_topic_flags (test branch) in main.ipynb.
 import logging
 import re
 
@@ -10,12 +10,9 @@ from .config import BERTOPIC_DIR, EMBEDDING_MODEL, TOPIC_MODELS
 log = logging.getLogger("turnover.topics")
 
 
+# The saved BERTopic model uses the FlatHDBSCAN class defined inside the notebook.
+# Pickle looks for it in __main__, so it is defined again here (same code as cell 48).
 def register_flat_hdbscan():
-    """The saved BERTopic models contain the FlatHDBSCAN class that was defined inside the notebook.
-
-    Pickle looks for that class in __main__. This function defines it again (same code as cell 48)
-    and puts it in __main__ so the models load in any way the server is started.
-    """
     import __main__
     from hdbscan import HDBSCAN
     from hdbscan.flat import HDBSCAN_flat
@@ -49,6 +46,7 @@ def register_flat_hdbscan():
     setattr(__main__, "FlatHDBSCAN", FlatHDBSCAN)
 
 
+# Load the MiniLM sentence embedding model (GPU if available)
 def load_embedding_model():
     import torch
     from sentence_transformers import SentenceTransformer
@@ -56,6 +54,7 @@ def load_embedding_model():
     return SentenceTransformer(EMBEDDING_MODEL, device="cuda" if torch.cuda.is_available() else "cpu")
 
 
+# Column name of one topic
 def topic_column_name(prefix, topic_id, labels):
     # Same naming rule as the notebook: <prefix>_topic_<id>_<label>
     label = labels.get(topic_id) or "topic"
@@ -63,12 +62,13 @@ def topic_column_name(prefix, topic_id, labels):
     return f"{prefix}_topic_{topic_id}_{label}"
 
 
+# 'work_life_balance' -> 'Work life balance'
 def readable(label):
     return label.replace("_", " ").capitalize()
 
 
+# Scores one text column: MiniLM embedding, then UMAP, then BERTopic transform
 class TopicScorer:
-    """One text column (Likes or Dislikes): MiniLM embedding, then UMAP, then BERTopic transform."""
 
     def __init__(self, prefix, n_topics, labels, embedder):
         from bertopic import BERTopic
@@ -88,8 +88,8 @@ class TopicScorer:
         self.topic_ids = [t for t in sorted(set(self.topic_model.topics_)) if t != -1]
         self.columns = [topic_column_name(prefix, tid, labels) for tid in self.topic_ids]
 
+    # Topic probabilities for non empty texts. Shape: (number of texts, number of topics)
     def probabilities(self, texts):
-        """Topic probabilities for a list of non empty texts. Shape: (len(texts), number of topics)."""
         if not texts:
             return np.zeros((0, len(self.topic_ids)))
 
@@ -106,6 +106,7 @@ class TopicScorer:
         return probabilities
 
 
+# Adds the topic columns to the data and finds the common topics of a group
 class TopicFeatures:
     def __init__(self, embedder=None, scorers=None):
         self.embedder = embedder
@@ -124,11 +125,9 @@ class TopicFeatures:
                     raise  # the model needs the Dislikes topics
                 log.warning("%s topic model not loaded. %s", prefix, err)
 
+    # Add the topic probability columns and return the main topic of each text.
+    # Rows without text keep 0 in every topic column, as in the notebook.
     def add(self, df):
-        """Add the topic probability columns and return the frame with the main topic of each text.
-
-        Rows without text keep 0 in every topic column, as in the notebook.
-        """
         df = df.copy()
         main_topics = {}
 
@@ -153,8 +152,8 @@ class TopicFeatures:
 
         return df, main_topics
 
+    # Common topics of the uploaded group (KMeans on the Dislikes embeddings). None when not possible.
     def group_topics(self, texts):
-        """Common topics of the uploaded group (KMeans on the Dislikes embeddings). None when not possible."""
         from .group_topics import MIN_COMMENTS, NO_COMMENT, find_group_topics
 
         if self.embedder is None:

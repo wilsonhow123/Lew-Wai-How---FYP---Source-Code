@@ -1,11 +1,11 @@
-"""Cleaning dictionaries copied from main.ipynb (cells 18, 29, 31 and 33).
-
-Only the dictionaries needed for the Likes, Dislikes, Title and Place fields are kept.
-Do not edit these values by hand. They must match the notebook used for training.
-"""
+# Cleaning dictionaries copied from main.ipynb (cells 18, 29, 31 and 33).
+# Only what Likes, Dislikes, Title and Place need is kept.
+# Do not edit these by hand. They must match the notebook used for training.
 import re
 
+# Company words to remove
 COMPANY_STOPWORDS = ["capgemini", "tata", "motors", "motor", "mahindra", "maruti", "pvt", "lg", "ltd", "india", "havell", "suzuki", "aricent"]
+# Text values that really mean missing
 PSEUDO_MISSING = [
     "na", "n/a", "n.a.", "n/a.", "none", "null", "nan", "nil",
     "-", "--", "---", "?", "??", ".", "..", "...",
@@ -14,14 +14,16 @@ PSEUDO_MISSING = [
     "test", "tbd", "todo", "undefined", "null value",
     ""
 ]
+# Random seed used in the notebook
 RANDOM_STATE = 42
 
+# Matches a Dislikes comment that only says nothing / none / n/a
 NONE_RE = (r"^[\W_]*(nothing|no|none|nil|nill|na|n/?a|n a|nope|nahi|kuch nahi|kuch nhi)"
            r"(?: (?:as such|as of now|else|much|special|specific|like that|to mention|to say|to dislike|"
            r"at all|dislike|for dislike|any|any dislike|dislikes?|comments?|complaints?|issues?|problems?|"
            r"cons|reason|here|particular))?[\W_]*$")
 
-# Short forms found in the Capgemini titles and the full word for each
+# Short forms in job titles -> full word
 TITLE_ABBR = {
     "sr": "senior", "snr": "senior", "jr": "junior", "jnr": "junior",
     "asst": "assistant", "assit": "assistant", "dy": "deputy", "dep": "deputy",
@@ -38,6 +40,7 @@ TITLE_ABBR = {
     "zsm": "zonal sales manager", "nsm": "national sales manager",
     "consultent": "consultant", "acounts": "accounts", "acountant": "accountant",
 }
+# Words that depend on position: at the end of the title / in the middle
 TITLE_ABBR_END = {"admin": "administrator", "eng": "engineer", "engr": "engineer", "dev": "developer"}
 TITLE_ABBR_MID = {"admin": "administration", "eng": "engineering", "engr": "engineering", "dev": "development"}
 
@@ -60,6 +63,7 @@ PLACE_WORDS = {"pune", "mumbai", "delhi", "gurugram", "gurgaon", "bangalore", "b
 COMPANY_RE = re.compile(r"private limited|pvt|ltd|limited|\binc\b|corporation|capgemini|"
                         r"having|years of|currently|looking for|at lg|bu of")
 
+# Text fixes applied before the abbreviations (regex, replacement)
 TITLE_PRE_REPLACE = [
     (r"\bin\s*-?\s*charge\b", "incharge"),
     (r"\be\s*-\s*commerce\b", "ecommerce"),
@@ -70,8 +74,7 @@ TITLE_PRE_REPLACE = [
     (r"\bhuman\s+resources\b", "human resource")
 ]
 
-# One standard name for each city and the other names that point to it
-# (spelling errors, old names, districts and local areas inside the same city)
+# Standard city name -> other names for it (spelling errors, old names, local areas)
 PLACE_GROUPS = {
     "bangalore": [
         "bengaluru", "banglore", "bengalore", "bangaluru", "banaglore", "bangalorr", "bangalor",
@@ -191,7 +194,7 @@ PLACE_GROUPS = {
     "chengalpattu": ["chengalpet", "chengelpattu"]
 }
 
-# Standard state names and their common spelling errors
+# Standard state name -> common spelling errors
 STATE_GROUPS = {
     "haryana": ["hariyana", "harayana"],
     "uttarakhand": ["uttrakhand", "utrakhand", "uttarkhand", "uttra khand"],
@@ -206,7 +209,7 @@ STATE_GROUPS = {
     "jharkhand": ["jaharkhand"],
 }
 
-# Build the lookup: every variant -> standard name
+# Lookup: every variant -> standard name
 PLACE_ALIAS = {}
 for _std, _variants in PLACE_GROUPS.items():
     PLACE_ALIAS[_std] = _std
@@ -216,13 +219,13 @@ for _std, _variants in STATE_GROUPS.items():
     for _v in _variants:
         PLACE_ALIAS[_v] = _std
 
-# Single-word standard cities: if one of these words appears in a place name, the place is that city
+# Single-word cities: if one appears in a place name, the place is that city
 PLACE_CITY_WORDS = {k for k in PLACE_GROUPS if " " not in k} | {
     "bengaluru", "gurugram", "manesar", "whitefield", "airoli", "chakan", "pimpri", "chinchwad",
 }
 PLACE_MULTI_WORD_CITIES = sorted([k for k in PLACE_GROUPS if " " in k], key=len, reverse=True)
 
-# States, with common spelling errors (a state is not a city)
+# States with common spelling errors (a state is not a city)
 PLACE_STATES = {
     "maharashtra", "maharastra", "karnataka", "karnatak", "tamil nadu", "tamilnadu", "telangana",
     "andhra pradesh", "kerala", "kerla", "gujarat", "gujrat", "gujraat", "rajasthan", "rajsthan",

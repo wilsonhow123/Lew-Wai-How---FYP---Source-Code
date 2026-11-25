@@ -1,9 +1,7 @@
-"""Retention priority (SRPI). Follows the SRPI cell of main.ipynb (Sharma et al., 2026).
-
-SRPI = P(High) x J        J = job level / 5, the job level comes from the cleaned job title
-Priority is High when SRPI >= q75, Moderate when SRPI >= q50, otherwise Low.
-q50 and q75 are the percentiles of the test set. The notebook saves them in srpi_cutoffs.json.
-"""
+# Retention priority (SRPI). Follows the SRPI cell of main.ipynb (Sharma et al., 2026).
+# SRPI = P(High) x job level / 5
+# Priority: High if SRPI >= q75, Moderate if SRPI >= q50, otherwise Low.
+# q50 and q75 come from srpi_cutoffs.json (saved by the notebook).
 import json
 import logging
 import re
@@ -12,7 +10,7 @@ from .config import SRPI_CUTOFFS_PATH
 
 log = logging.getLogger("turnover.priority")
 
-# Same rules and same order as LEVEL_RULES in the notebook
+# Job level rules (regex on the title). The first match wins, checked from level 5 down to 1.
 LEVEL_RULES = [
     (5, r"director|head|vice president|\bvp\b|president|partner|general manager"),
     (4, r"manager|architect|principal|\blead\b|team leader"),
@@ -22,17 +20,17 @@ LEVEL_RULES = [
     (1, r"intern|trainee|apprentice|junior|associate|assistant|fresher"),
 ]
 
-# The notebook fills a title that matches no rule with the median level of the test set.
-# The level is read from the full cleaned title (Title_full), before the top 100 grouping.
-# From the level counts printed by the notebook (1: 141, 2: 975, 3: 486, 4: 716, 5: 61) the median is 3.
+# Level used when no rule matches (median level of the notebook data)
 DEFAULT_LEVEL = 3
 
-# Used only when srpi_cutoffs.json is missing (rounded values printed by the notebook)
+# Used only when srpi_cutoffs.json is missing
 FALLBACK_CUTOFFS = {"q50": 0.07461630027537873, "q75": 0.15432009456348664}
 
+# Level number to the name shown on the website
 LEVEL_NAMES = {1: "Entry level", 2: "Junior level", 3: "Senior level", 4: "Manager level", 5: "Director level"}
 
 
+# Return the job level (1 to 5) of a title, or None when no rule matches
 def title_to_level(title):
     t = str(title).lower()
     for level, pattern in LEVEL_RULES:
@@ -41,8 +39,10 @@ def title_to_level(title):
     return None
 
 
+# Calculates SRPI and priority for one employee
 class PriorityScorer:
     def __init__(self, path=SRPI_CUTOFFS_PATH):
+        # Read the two cut-offs from the json file
         self.loaded = False
         self.q50 = FALLBACK_CUTOFFS["q50"]
         self.q75 = FALLBACK_CUTOFFS["q75"]
@@ -57,8 +57,9 @@ class PriorityScorer:
                 "Copy the file from reports/final_test to that place.", path
             )
 
+    # Return (level, SRPI, priority, matched). Title is the full cleaned title.
+    # matched is False when the default level was used.
     def score(self, p_high, title):
-        """Return (job level, SRPI, priority). Title is the full cleaned title. The level is the filled level when the title matches no rule."""
         level = title_to_level(title)
         matched = level is not None
         if not matched:

@@ -1,8 +1,6 @@
 # Run this once, in the project folder that holds data/raw.parquet and data/cleaned.parquet.
-
-# The notebook fixes Title and Place typos with counts from the whole training data
-# and keeps only the 100 most common Title and Place values. A single employee cannot give
-# these counts, so they are saved once into models/preprocess_state.json.
+# It saves the Title and Place counts of the training data into models/preprocess_state.json,
+# because one employee cannot give these counts.
 
 import argparse
 import json
@@ -26,6 +24,7 @@ from turnover_app.backend.pipeline.cleaning import (  # noqa: E402
 from turnover_app.backend.pipeline.config import PREPROCESS_STATE_PATH  # noqa: E402
 
 
+# Read the data, count words and places, and write the json file
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", default="data", help="folder with raw.parquet and cleaned.parquet")

@@ -1,9 +1,7 @@
-"""Explanation text written by the Gemini API.
-
-The website sends the model results (category, probabilities, SHAP values, topics).
-This module builds the prompt from those results and returns the text from Gemini.
-The raw Likes and Dislikes text is not sent to Gemini.
-"""
+# Gemini explanation writer.
+# The website sends the model results (group, probabilities, SHAP values, topics).
+# This module builds the prompt from them and returns Gemini's text.
+# The raw Likes and Dislikes comments are never sent to Gemini.
 import logging
 import os
 import re
@@ -21,8 +19,8 @@ log = logging.getLogger("turnover.llm")
 # ---------------------------------------------------------------------------
 # SETTINGS
 # ---------------------------------------------------------------------------
+# Read backend/.env (KEY=value per line). Variables already set in the system are kept.
 def _load_env_file():
-    """Read backend/.env (KEY=value per line). Variables already set in the system are kept."""
     path = Path(__file__).resolve().parent.parent / ".env"
     if not path.exists():
         return
@@ -41,7 +39,7 @@ GEMINI_API_KEY = ""
 # Change the model name here if you want another Gemini model.
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_TIMEOUT = 40          # seconds
-# Models to try when the main model stays busy, separated by commas (for example GEMINI_FALLBACK_MODELS=model-a,model-b)
+# Backup models to try when the main model stays busy (comma separated)
 GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MODELS", "").split(",") if m.strip()]
 RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
 MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
@@ -68,14 +66,17 @@ Rules:
 - Do not use technical terms such as SHAP, model, probability, threshold, cut-off, sentiment score, classifier or feature. Do not mention any numbers other than percentages."""
 
 
+# Raised when Gemini cannot give a usable answer
 class GeminiError(Exception):
     pass
 
 
+# The key comes from .env or the system environment
 def get_api_key():
     return os.environ.get("GEMINI_API_KEY") or GEMINI_API_KEY
 
 
+# True when a key is set
 def is_configured():
     return bool(get_api_key().strip())
 
@@ -83,10 +84,12 @@ def is_configured():
 # ---------------------------------------------------------------------------
 # Check the data sent by the website
 # ---------------------------------------------------------------------------
+# Keep only safe characters and cut to the limit
 def _safe_text(value, limit=80):
     return re.sub(r"[^A-Za-z0-9 &/:.,()'\-]", "", str(value))[:limit].strip()
 
 
+# Convert to a number and check the range
 def _number(value, low, high, name):
     try:
         number = float(value)
@@ -97,8 +100,8 @@ def _number(value, low, high, name):
     return number
 
 
+# Check and clean the request body. Only known fields and short text are kept.
 def clean_insight(payload):
-    """Check and clean the request body. Only known fields and short text are kept."""
     if not isinstance(payload, dict) or not isinstance(payload.get("result"), dict):
         raise ValueError('The request must contain an object called "result".')
     result = payload["result"]
@@ -113,6 +116,7 @@ def clean_insight(payload):
     probabilities = {name: _number(probabilities_in.get(name), 0, 1, f"Probability of {name}") for name in CLASS_NAMES}
 
 
+    # SHAP list: keep known fields only
     shap = []
     for item in (result.get("shap") or [])[:30]:
         if not isinstance(item, dict) or item.get("feature") not in FIELD_INFO:
@@ -144,6 +148,7 @@ def clean_insight(payload):
 # ---------------------------------------------------------------------------
 # Build the message for Gemini
 # ---------------------------------------------------------------------------
+# Turn the cleaned result into the text message sent to Gemini
 def build_message(insight):
     pct = lambda p: f"{round(p * 100)}%"
     prob = insight["probabilities"]
@@ -151,6 +156,7 @@ def build_message(insight):
     up = [c for c in ranked if c["value"] > 0][:MAX_FACTORS]
     down = [c for c in ranked if c["value"] < 0][:MAX_FACTORS]
 
+    # One bullet line for one field
     def line(c):
         info = FIELD_INFO[c["feature"]]
         return (
@@ -185,13 +191,14 @@ def build_message(insight):
 # ---------------------------------------------------------------------------
 # Call Gemini
 # ---------------------------------------------------------------------------
+# Return the explanation as a list of short paragraphs
 def explain(insight):
-    """Return the explanation as a list of short paragraphs."""
     body = {
         "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": build_message(insight)}]}],
         "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048},
     }
+    # Try the main model first, then the backup models. Each model is retried when busy.
     res = None
     for model in [GEMINI_MODEL] + GEMINI_FALLBACK_MODELS:
         for attempt in range(RETRIES + 1):
@@ -215,6 +222,7 @@ def explain(insight):
             break
         log.info("Gemini model %s is busy, trying the next model if there is one", model)
 
+    # Report errors from Gemini
     if res.status_code != 200:
         try:
             detail = res.json()["error"]["message"]
@@ -223,6 +231,7 @@ def explain(insight):
         log.warning("Gemini returned %s: %s", res.status_code, detail[:300])
         raise GeminiError(f"Gemini returned status {res.status_code}. {detail[:200]}")
 
+    # Read the text from the answer
     try:
         parts = res.json()["candidates"][0]["content"]["parts"]
         text = "".join(p.get("text", "") for p in parts).strip()
