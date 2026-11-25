@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prediction | TurnoverInsight</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- SheetJS: reads .xlsx, .xls and .csv files in the browser -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand"><span class="brand-mark">T</span> TurnoverInsight</a>
+      <nav>
+        <a href="index.html">Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container page">
+    <h1 class="page-title">Turnover Risk Prediction</h1>
+    <p class="page-sub">Choose how you want to enter employee information, then click Evaluate.</p>
+
+    <!-- Input card -->
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="tabSingle" role="tab" type="button">Single Input</button>
+        <button class="tab" id="tabMultiple" role="tab" type="button">Multiple Input</button>
+      </div>
+
+      <!-- Single -->
+      <form id="singleForm" class="form-grid" autocomplete="off">
+        <div class="field">
+          <label for="inTitle">Job Title</label>
+          <input id="inTitle" type="text" placeholder="e.g. Software Engineer">
+        </div>
+        <div class="field">
+          <label for="inPlace">Place</label>
+          <input id="inPlace" type="text" placeholder="e.g. Kuala Lumpur">
+        </div>
+        <div class="field full">
+          <label for="inLikes">Likes</label>
+          <textarea id="inLikes" rows="4" placeholder="What does the employee like about the job?"></textarea>
+        </div>
+        <div class="field full">
+          <label for="inDislikes">Dislikes</label>
+          <textarea id="inDislikes" rows="4" placeholder="What does the employee dislike about the job?"></textarea>
+        </div>
+        <div class="field full actions">
+          <button type="button" id="btnFillExample" class="btn btn-ghost">Fill example</button>
+          <button type="submit" class="btn" id="btnEvalSingle">Evaluate</button>
+        </div>
+      </form>
+
+      <!-- Multiple -->
+      <div id="multiForm" class="hidden">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <div class="drop-icon">&#8679;</div>
+          <strong>Click to choose a file</strong> or drag it here
+          <span class="muted">Excel (.xlsx, .xls) or CSV (.csv)</span>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+        </label>
+        <p id="fileInfo" class="file-info hidden"></p>
+        <p class="hint">
+          The file needs these column names in the first row: <b>Likes</b>, <b>Dislikes</b>, <b>Title</b>, <b>Place</b>.
+          An optional <b>Name</b> or <b>ID</b> column helps to find each employee.
+          <a href="sample_employees_100.csv" download>Download a sample file (100 employees)</a>
+        </p>
+        <div class="actions">
+          <button type="button" class="btn" id="btnEvalMulti" disabled>Evaluate</button>
+        </div>
+      </div>
+
+      <p id="errorMsg" class="error hidden"></p>
+    </section>
+
+    <!-- Loading -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p>Evaluating, please wait...</p>
+    </div>
+
+    <!-- Results -->
+    <section id="results" class="hidden">
+
+      <!-- Single result -->
+      <div id="singleResult" class="hidden"></div>
+
+      <!-- Multiple result: overview only. The employee list opens in a card. -->
+      <div id="multiResult" class="hidden">
+        <div class="panel">
+          <div class="filter-row">
+            <h2 class="panel-title">Group overview</h2>
+            <button type="button" class="btn" id="btnMore">More: see each employee</button>
+          </div>
+          <div class="overview">
+            <div>
+              <h3 class="small-title">Turnover intention categories</h3>
+              <div id="distBars"></div>
+            </div>
+            <div>
+              <h3 class="small-title">Retention priority</h3>
+              <div id="prioBars"></div>
+              <p class="muted topic-note">Priority looks at the chance of High turnover intention and the job level. A higher job level gives a higher priority.</p>
+            </div>
+          </div>
+          <h3 class="small-title" style="margin-top:26px">Common topics in this group</h3>
+          <div id="topicBars"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>TurnoverInsight &middot; UAT version. Please do not enter real personal data.</p>
+    </div>
+  </footer>
+
+
+  <!-- Employee card (opens with the More button) -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalTitle">Employee results</h2>
+        <button type="button" id="modalClose" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="listView">
+        <div class="modal-filters">
+          <div class="field">
+            <label for="fEmployee">Employee</label>
+            <select id="fEmployee"></select>
+          </div>
+          <div class="field">
+            <label for="fCategory">Turnover intention</label>
+            <select id="fCategory">
+              <option value="all">All</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fPriority">Priority</label>
+            <select id="fPriority">
+              <option value="all">All</option>
+              <option value="High">High</option>
+              <option value="Moderate">Moderate</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+        <p id="listCount" class="muted list-count"></p>
+        <div id="employeeList"></div>
+      </div>
+
+      <div id="detailView" class="hidden">
+        <button type="button" id="detailBack" class="btn btn-ghost btn-small">&larr; Back to the list</button>
+        <div id="detailBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

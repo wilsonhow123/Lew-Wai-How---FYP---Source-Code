@@ -1,0 +1,237 @@
+"""Explanation text written by the Gemini API.
+
+The website sends the model results (category, probabilities, SHAP values, topics).
+This module builds the prompt from those results and returns the text from Gemini.
+The raw Likes and Dislikes text is not sent to Gemini.
+"""
+import logging
+import os
+import re
+import time
+from pathlib import Path
+
+import requests
+
+from .config import CLASS_NAMES
+from .glossary import FIELD_INFO
+from .summary import phrase
+
+log = logging.getLogger("turnover.llm")
+
+# ---------------------------------------------------------------------------
+# SETTINGS
+# ---------------------------------------------------------------------------
+def _load_env_file():
+    """Read backend/.env (KEY=value per line). Variables already set in the system are kept."""
+    path = Path(__file__).resolve().parent.parent / ".env"
+    if not path.exists():
+        return
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_env_file()
+
+# The key is read from backend/.env (GEMINI_API_KEY=...) or from the system environment.
+GEMINI_API_KEY = ""
+# Change the model name here if you want another Gemini model.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_TIMEOUT = 40          # seconds
+# Models to try when the main model stays busy, separated by commas (for example GEMINI_FALLBACK_MODELS=model-a,model-b)
+GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MODELS", "").split(",") if m.strip()]
+RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
+MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
+
+# ---------------------------------------------------------------------------
+# PROMPT (edit this text to change how Gemini writes)
+# ---------------------------------------------------------------------------
+SYSTEM_PROMPT = """You explain the result of an employee turnover intention check to HR staff and managers who are not data experts.
+
+The check reads the Likes and Dislikes comments of one employee plus the job title and the place.
+It places the employee in the Low, Medium or High turnover intention group.
+The retention priority (Low, Moderate or High) tells HR which employees to talk to first. It looks at the chance of High turnover intention and the job level, so a senior employee with the same chance gets a higher priority.
+Each point in the message shows how much it pushed the risk up or down.
+
+Rules:
+- Use only the facts in the message. Do not invent facts, numbers or reasons.
+- The result shows patterns in the comments. It does not prove why the employee may leave. Do not claim a cause.
+- Write 4 to 5 short sentences in plain English. Use simple everyday words.
+- Write plain text. Do not use markdown, bullet points, headings or bold text.
+- Start with the group, the chance of High turnover intention and the retention priority.
+- Then explain the 2 or 3 most important points in everyday words. Say what each point is about and whether it raised or lowered the risk.
+- Mention the main topic of the Dislikes comment if one is given.
+- End with one suggested follow-up for HR that fits the group and the priority. Keep it neutral and respectful.
+- Do not use technical terms such as SHAP, model, probability, threshold, cut-off, sentiment score, classifier or feature. Do not mention any numbers other than percentages."""
+
+
+class GeminiError(Exception):
+    pass
+
+
+def get_api_key():
+    return os.environ.get("GEMINI_API_KEY") or GEMINI_API_KEY
+
+
+def is_configured():
+    return bool(get_api_key().strip())
+
+
+# ---------------------------------------------------------------------------
+# Check the data sent by the website
+# ---------------------------------------------------------------------------
+def _safe_text(value, limit=80):
+    return re.sub(r"[^A-Za-z0-9 &/:.,()'\-]", "", str(value))[:limit].strip()
+
+
+def _number(value, low, high, name):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number.")
+    if not low <= number <= high:
+        raise ValueError(f"{name} is out of range.")
+    return number
+
+
+def clean_insight(payload):
+    """Check and clean the request body. Only known fields and short text are kept."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("result"), dict):
+        raise ValueError('The request must contain an object called "result".')
+    result = payload["result"]
+
+    category = result.get("category")
+    if category not in CLASS_NAMES:
+        raise ValueError("The category is not valid.")
+
+    probabilities_in = result.get("probabilities")
+    if not isinstance(probabilities_in, dict):
+        raise ValueError("The probabilities are missing.")
+    probabilities = {name: _number(probabilities_in.get(name), 0, 1, f"Probability of {name}") for name in CLASS_NAMES}
+
+
+    shap = []
+    for item in (result.get("shap") or [])[:30]:
+        if not isinstance(item, dict) or item.get("feature") not in FIELD_INFO:
+            continue
+        feature = item["feature"]
+        value = _number(item.get("value"), -100, 100, "A SHAP value")
+        if feature in ("Place", "Title"):
+            shown = _safe_text(item.get("input"), 60)
+        else:
+            shown = _number(item.get("input"), -1e6, 1e6, "An input value")
+        shap.append({"feature": feature, "input": shown, "value": value})
+    if not shap:
+        raise ValueError("The SHAP values are missing.")
+
+    topics = [_safe_text(t, 80) for t in (result.get("topics") or [])[:4] if isinstance(t, str)]
+
+    return {
+        "title": _safe_text(payload.get("title", ""), 60),
+        "category": category,
+        "priority": result.get("priority") if result.get("priority") in ("Low", "Moderate", "High") else None,
+        "job_level": _safe_text(result.get("job_level_name", ""), 30),
+        "probabilities": probabilities,
+        "shap": shap,
+        "topics": [t for t in topics if t],
+        "swapped": bool(result.get("swapped")),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Build the message for Gemini
+# ---------------------------------------------------------------------------
+def build_message(insight):
+    pct = lambda p: f"{round(p * 100)}%"
+    prob = insight["probabilities"]
+    ranked = sorted(insight["shap"], key=lambda c: abs(c["value"]), reverse=True)
+    up = [c for c in ranked if c["value"] > 0][:MAX_FACTORS]
+    down = [c for c in ranked if c["value"] < 0][:MAX_FACTORS]
+
+    def line(c):
+        info = FIELD_INFO[c["feature"]]
+        return (
+            f"- {info['label']}: {phrase(c['feature'], c['input'])}. "
+            f"What it means: {info['how']} "
+            f"Push on the risk: {c['value']:+.2f}."
+        )
+
+    up_lines = [line(c) for c in up] or ["- none"]
+    down_lines = [line(c) for c in down] or ["- none"]
+
+    parts = [
+        f"Job title: {insight['title'] or 'not given'}",
+        f"Group: {insight['category']}",
+        f"Chance of High turnover intention: {pct(prob['High'])}. Chance of Medium: {pct(prob['Medium'])}. "
+        f"Chance of Low: {pct(prob['Low'])}.",
+        f"Retention priority: {insight['priority'] or 'not given'}" + (f" (job level: {insight['job_level']})" if insight["job_level"] else ""),
+        "",
+        "Points that raised the risk (largest first):",
+        *up_lines,
+        "",
+        "Points that lowered the risk (largest first):",
+        *down_lines,
+        "",
+        "Topics found in the comments: " + ("; ".join(insight["topics"]) if insight["topics"] else "none"),
+    ]
+    if insight["swapped"]:
+        parts.append("The Likes and Dislikes text looked reversed, so the model swapped them before scoring.")
+    return "\n".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Call Gemini
+# ---------------------------------------------------------------------------
+def explain(insight):
+    """Return the explanation as a list of short paragraphs."""
+    body = {
+        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": build_message(insight)}]}],
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048},
+    }
+    res = None
+    for model in [GEMINI_MODEL] + GEMINI_FALLBACK_MODELS:
+        for attempt in range(RETRIES + 1):
+            try:
+                res = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    json=body,
+                    headers={"x-goog-api-key": get_api_key().strip(), "Content-Type": "application/json"},
+                    timeout=GEMINI_TIMEOUT,
+                )
+            except requests.RequestException as err:
+                raise GeminiError(f"Gemini could not be reached ({type(err).__name__}).")
+
+            # 429 and 5xx are usually short spikes, so wait and try again
+            if res.status_code in (429, 500, 503) and attempt < RETRIES:
+                log.info("Gemini (%s) returned %s, retrying (%s/%s)", model, res.status_code, attempt + 1, RETRIES)
+                time.sleep(2 * (attempt + 1))
+                continue
+            break
+        if res.status_code not in (429, 500, 503):
+            break
+        log.info("Gemini model %s is busy, trying the next model if there is one", model)
+
+    if res.status_code != 200:
+        try:
+            detail = res.json()["error"]["message"]
+        except Exception:
+            detail = res.text
+        log.warning("Gemini returned %s: %s", res.status_code, detail[:300])
+        raise GeminiError(f"Gemini returned status {res.status_code}. {detail[:200]}")
+
+    try:
+        parts = res.json()["candidates"][0]["content"]["parts"]
+        text = "".join(p.get("text", "") for p in parts).strip()
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise GeminiError("Gemini returned an answer that could not be read.")
+    if not text:
+        raise GeminiError("Gemini returned an empty answer.")
+
+    # Plain paragraphs only
+    text = re.sub(r"[*#`_]+", "", text)
+    paragraphs = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
+    return [p[:700] for p in paragraphs[:8]]

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TurnoverInsight | Employee Turnover Risk Prediction</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand"><span class="brand-mark">T</span> TurnoverInsight</a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#about">About the project</a>
+        <a href="predict.html" class="btn btn-small">Experience It</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <span class="pill">Final Year Project &middot; UAT Version</span>
+        <h1>Understand why employees may leave, before they do.</h1>
+        <p>
+          TurnoverInsight reads what employees like and dislike about their job.
+          It predicts their turnover intention and shows the reasons behind each result.
+        </p>
+        <div class="hero-actions">
+          <a href="predict.html" class="btn btn-large">Experience It</a>
+          <a href="#how" class="btn btn-ghost btn-large">See how it works</a>
+        </div>
+      </div>
+
+      <div class="hero-card" aria-hidden="true">
+        <div class="mock-head">
+          <span>Sample result</span>
+          <span class="badge badge-high">High risk</span>
+        </div>
+        <div class="mock-row"><span>overtime</span><div class="mock-bar"><i style="width:80%"></i></div></div>
+        <div class="mock-row"><span>salary</span><div class="mock-bar"><i style="width:60%"></i></div></div>
+        <div class="mock-row"><span>mentor</span><div class="mock-bar good"><i style="width:40%"></i></div></div>
+        <p class="mock-note">Words that raise risk are shown in red. Words that lower risk are shown in green.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="section">
+    <div class="container">
+      <h2 class="section-title">What you can do</h2>
+      <p class="section-sub">Three tools in one simple page.</p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon">1</div>
+          <h3>Predict turnover intention</h3>
+          <p>Each employee is placed in a Low, Medium or High turnover intention group.</p>
+        </div>
+        <div class="card">
+          <div class="icon">2</div>
+          <h3>See the reasons</h3>
+          <p>A chart shows which points raised or lowered the risk for each person.</p>
+        </div>
+        <div class="card">
+          <div class="icon">3</div>
+          <h3>Read a clear summary</h3>
+          <p>Every result comes with a short summary in plain language that anyone can follow.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="section section-alt">
+    <div class="container">
+      <h2 class="section-title">How it works</h2>
+      <p class="section-sub">Three steps from input to insight.</p>
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><h3>Add employee information</h3><p>Type in one employee or upload an Excel or CSV file for many employees.</p></div>
+        <div class="step"><span class="step-num">2</span><h3>Click Evaluate</h3><p>The system reads the Likes, Dislikes, Title and Place of each employee.</p></div>
+        <div class="step"><span class="step-num">3</span><h3>Review the results</h3><p>Check the group, the reasons, the priority, the summary and the common topics.</p></div>
+      </div>
+      <div class="center">
+        <a href="predict.html" class="btn btn-large">Experience It</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- About the project -->
+  <section id="about" class="section">
+    <div class="container">
+      <h2 class="section-title">About the project</h2>
+      <p class="section-sub">Final Year Project &middot; User Acceptance Testing (UAT)</p>
+
+      <div class="about-grid">
+        <div class="card about-profile">
+          <div class="avatar">LW</div>
+          <h3>Lew Wai How</h3>
+          <p class="role">Researcher &middot; Final year student</p>
+          <dl class="about-list">
+            <dt>University</dt>
+            <dd>Asia Pacific University of Technology and Innovation (APU)</dd>
+            <dt>Supervisor</dt>
+            <dd>Ts. Dr. Law Foong Li</dd>
+            <dt>Project</dt>
+            <dd>Multimodal machine learning for white-collar employee turnover risk prediction</dd>
+          </dl>
+        </div>
+
+        <div class="card about-text">
+          <h3>What is this project about?</h3>
+          <p>
+            Many companies find out that an employee wants to leave only after the resignation.
+            This project tests whether the free text that employees write about their job can give an early warning.
+            The system reads the Likes and Dislikes comments together with the job title and the place.
+            It then places each employee in a Low, Medium or High turnover intention group.
+          </p>
+          <p>
+            The system was built with public employee reviews.
+            It looks at the tone, the wording and the topics of the Likes and Dislikes comments.
+            It then shows the reasons behind each result and a short summary in plain language.
+            A retention priority also shows which employees to talk to first.
+          </p>
+          <p>
+            This website is the test version of the system.
+            Your feedback in this test helps to check if the results and the explanations are clear and useful for HR staff and managers.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-3 about-notes">
+        <div class="note-box"><b>Anonymous</b><span>No login is needed and no personal account is created.</span></div>
+        <div class="note-box"><b>Voluntary</b><span>You can stop at any time and you can leave this page at any time.</span></div>
+        <div class="note-box"><b>Sample data only</b><span>Please do not enter real names or other real personal data.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p>TurnoverInsight &middot; Final Year Project by Lew Wai How &middot; Asia Pacific University of Technology and Innovation</p>
+      <p class="muted">This is a UAT version. Please do not enter real personal data.</p>
+    </div>
+  </footer>
+
+</body>
+</html>
