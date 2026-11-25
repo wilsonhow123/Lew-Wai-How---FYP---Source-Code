@@ -9,7 +9,7 @@ from flask import Flask, abort, jsonify, request, send_from_directory
 from flask_cors import CORS
 
 # Importing pipeline sets NUMBA_NUM_THREADS
-import pipeline  # noqa: F401  (sets NUMBA_NUM_THREADS before numba is imported)
+import pipeline
 from pipeline import llm
 from pipeline.glossary import FIELD_INFO
 from pipeline.config import (

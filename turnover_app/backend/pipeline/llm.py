@@ -16,9 +16,7 @@ from .summary import phrase
 
 log = logging.getLogger("turnover.llm")
 
-# ---------------------------------------------------------------------------
 # SETTINGS
-# ---------------------------------------------------------------------------
 # Read backend/.env (KEY=value per line). Variables already set in the system are kept.
 def _load_env_file():
     path = Path(__file__).resolve().parent.parent / ".env"
@@ -44,9 +42,7 @@ GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MOD
 RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
 MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
 
-# ---------------------------------------------------------------------------
 # PROMPT (edit this text to change how Gemini writes)
-# ---------------------------------------------------------------------------
 SYSTEM_PROMPT = """You explain the result of an employee turnover intention check to HR staff and managers who are not data experts.
 
 The check reads the Likes and Dislikes comments of one employee plus the job title and the place.
@@ -80,10 +76,7 @@ def get_api_key():
 def is_configured():
     return bool(get_api_key().strip())
 
-
-# ---------------------------------------------------------------------------
 # Check the data sent by the website
-# ---------------------------------------------------------------------------
 # Keep only safe characters and cut to the limit
 def _safe_text(value, limit=80):
     return re.sub(r"[^A-Za-z0-9 &/:.,()'\-]", "", str(value))[:limit].strip()
@@ -144,10 +137,7 @@ def clean_insight(payload):
         "swapped": bool(result.get("swapped")),
     }
 
-
-# ---------------------------------------------------------------------------
 # Build the message for Gemini
-# ---------------------------------------------------------------------------
 # Turn the cleaned result into the text message sent to Gemini
 def build_message(insight):
     pct = lambda p: f"{round(p * 100)}%"
@@ -187,10 +177,7 @@ def build_message(insight):
         parts.append("The Likes and Dislikes text looked reversed, so the model swapped them before scoring.")
     return "\n".join(parts)
 
-
-# ---------------------------------------------------------------------------
 # Call Gemini
-# ---------------------------------------------------------------------------
 # Return the explanation as a list of short paragraphs
 def explain(insight):
     body = {

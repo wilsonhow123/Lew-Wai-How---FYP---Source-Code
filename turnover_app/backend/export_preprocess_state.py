@@ -12,7 +12,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from turnover_app.backend.pipeline.cleaning import (  # noqa: E402
+from turnover_app.backend.pipeline.cleaning import (
     PLACE_MAX_TYPO_COUNT,
     PLACE_MIN_COUNT,
     TITLE_MIN_COUNT,
@@ -21,7 +21,7 @@ from turnover_app.backend.pipeline.cleaning import (  # noqa: E402
     clean_place,
     clean_title,
 )
-from turnover_app.backend.pipeline.config import PREPROCESS_STATE_PATH  # noqa: E402
+from turnover_app.backend.pipeline.config import PREPROCESS_STATE_PATH 
 
 
 # Read the data, count words and places, and write the json file

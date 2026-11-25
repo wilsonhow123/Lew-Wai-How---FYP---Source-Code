@@ -73,10 +73,7 @@ class PreprocessState:
             loaded=True,
         )
 
-
-# ---------------------------------------------------------------------------
 # Likes and Dislikes
-# ---------------------------------------------------------------------------
 # Basic text cleaning for Likes and Dislikes (lower case, remove links, tags, symbols, repeated words)
 def _normalise_text(series):
     return (series
@@ -128,8 +125,6 @@ def _normalise_text(series):
         .str.replace(r'\s+', ' ', regex=True).str.strip()
     )
 
-
-
 # Clean the Likes and Dislikes columns
 def clean_text_columns(df):
     df = df.copy()
@@ -144,10 +139,7 @@ def clean_text_columns(df):
         df[col] = df[col].replace(list(PSEUDO_MISSING), np.nan).fillna("")
     return df
 
-
-# ---------------------------------------------------------------------------
 # Title
-# ---------------------------------------------------------------------------
 # Clean one job title. Returns NaN when it is not a usable title.
 def clean_title(title):
     s = str(title)
@@ -221,10 +213,7 @@ def fix_title_typos(title, state):
 
     return " ".join(fix_word(w) for w in title.split())
 
-
-# ---------------------------------------------------------------------------
 # Place
-# ---------------------------------------------------------------------------
 # Clean one place (input is already lower case). Returns a standard place or NaN.
 def clean_place(place):
     s = str(place)
@@ -304,10 +293,7 @@ def fix_place_typos(place, state):
     m = process.extractOne(place, state.place_vocab, scorer=fuzz.ratio, score_cutoff=PLACE_CUTOFF)
     return m[0] if m else place
 
-
-# ---------------------------------------------------------------------------
 # Title and Place columns
-# ---------------------------------------------------------------------------
 # First step for Title and Place: lower case, strip, remove line breaks
 def basic_categorical(series):
     s = series.fillna("").astype(str).str.lower().str.strip()
