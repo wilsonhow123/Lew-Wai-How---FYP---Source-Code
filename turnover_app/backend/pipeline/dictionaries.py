@@ -1,6 +1,5 @@
-# Cleaning dictionaries copied from main.ipynb (cells 18, 29, 31 and 33).
-# Only what Likes, Dislikes, Title and Place need is kept.
-# Do not edit these by hand. They must match the notebook used for training.
+# Cleaning dictionaries for Likes, Dislikes, Title and Place.
+# Do not edit these by hand. They must match the data used for training.
 import re
 
 # Company words to remove
@@ -14,7 +13,7 @@ PSEUDO_MISSING = [
     "test", "tbd", "todo", "undefined", "null value",
     ""
 ]
-# Random seed used in the notebook
+# Random seed
 RANDOM_STATE = 42
 
 # Matches a Dislikes comment that only says nothing / none / n/a

@@ -1,5 +1,5 @@
 # Cleaning step of the pipeline.
-# The rules are copied from the cleaning() function in main.ipynb.
+# Cleaning rules for Likes, Dislikes, Title and Place.
 # Typo fixing needs counts from the training data, read from models/preprocess_state.json
 # (made by export_preprocess_state.py).
 import json
@@ -31,10 +31,10 @@ from .dictionaries import (
     TITLE_PRE_REPLACE,
 )
 
-# Hide a pandas notice. The result is the same as in the notebook.
+# Hide a pandas notice. It does not change the result.
 warnings.filterwarnings("ignore", category=FutureWarning, message=".*Downcasting behavior in `replace`.*")
 
-# Settings from the notebook for typo fixing
+# Settings for typo fixing
 TITLE_MIN_COUNT = 30
 TITLE_CUTOFF = 80
 PLACE_MIN_COUNT = 30
@@ -75,7 +75,7 @@ class PreprocessState:
 
 
 # ---------------------------------------------------------------------------
-# Likes and Dislikes (clean_text in the notebook)
+# Likes and Dislikes
 # ---------------------------------------------------------------------------
 # Basic text cleaning for Likes and Dislikes (lower case, remove links, tags, symbols, repeated words)
 def _normalise_text(series):
@@ -146,7 +146,7 @@ def clean_text_columns(df):
 
 
 # ---------------------------------------------------------------------------
-# Title (clean_title in the notebook)
+# Title
 # ---------------------------------------------------------------------------
 # Clean one job title. Returns NaN when it is not a usable title.
 def clean_title(title):
@@ -208,7 +208,7 @@ def clean_title(title):
     return s
 
 
-# Fix spelling in a title: a rare word is replaced by the closest common word (same rule as the notebook)
+# Fix spelling in a title: a rare word is replaced by the closest common word
 def fix_title_typos(title, state):
     if pd.isna(title) or not state.title_vocab:
         return title
@@ -223,7 +223,7 @@ def fix_title_typos(title, state):
 
 
 # ---------------------------------------------------------------------------
-# Place (clean_place in the notebook)
+# Place
 # ---------------------------------------------------------------------------
 # Clean one place (input is already lower case). Returns a standard place or NaN.
 def clean_place(place):
@@ -295,7 +295,7 @@ def clean_place(place):
     return s
 
 
-# Fix spelling in a place: a rare place is replaced by the closest common place (same rule as the notebook)
+# Fix spelling in a place: a rare place is replaced by the closest common place
 def fix_place_typos(place, state):
     if pd.isna(place) or not state.place_vocab:
         return place
@@ -306,7 +306,7 @@ def fix_place_typos(place, state):
 
 
 # ---------------------------------------------------------------------------
-# Title and Place columns (clean_non_ordinal_categorical and group_top_titles in the notebook)
+# Title and Place columns
 # ---------------------------------------------------------------------------
 # First step for Title and Place: lower case, strip, remove line breaks
 def basic_categorical(series):

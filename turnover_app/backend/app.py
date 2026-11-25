@@ -20,6 +20,7 @@ from pipeline.config import (
     MAX_TEXT_CHARS,
     MODELS_DIR,
 )
+from pipeline.predictor import Predictor
 
 # Log format shown in the terminal
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -41,7 +42,6 @@ class PredictorHolder:
         with self._lock:
             if self.predictor is None:
                 try:
-                    from pipeline.predictor import Predictor
                     log.info("Loading models from %s", MODELS_DIR)
                     self.predictor = Predictor()
                     self.error = None
@@ -65,7 +65,6 @@ def parse_employees(payload):
     items = payload["employees"]
     if not items:
         raise ValueError("The list of employees is empty.")
-    
     if len(items) > MAX_EMPLOYEES:
         raise ValueError(f"Too many employees. The limit is {MAX_EMPLOYEES} per request.")
 

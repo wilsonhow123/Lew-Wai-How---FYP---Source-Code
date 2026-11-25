@@ -1,7 +1,7 @@
-# Retention priority (SRPI). Follows the SRPI cell of main.ipynb (Sharma et al., 2026).
+# Retention priority (SRPI), based on Sharma et al. (2026).
 # SRPI = P(High) x job level / 5
 # Priority: High if SRPI >= q75, Moderate if SRPI >= q50, otherwise Low.
-# q50 and q75 come from srpi_cutoffs.json (saved by the notebook).
+# q50 and q75 come from srpi_cutoffs.json (saved after training).
 import json
 import logging
 import re
@@ -20,7 +20,7 @@ LEVEL_RULES = [
     (1, r"intern|trainee|apprentice|junior|associate|assistant|fresher"),
 ]
 
-# Level used when no rule matches (median level of the notebook data)
+# Level used when no rule matches (median level of the training data)
 DEFAULT_LEVEL = 3
 
 # Used only when srpi_cutoffs.json is missing

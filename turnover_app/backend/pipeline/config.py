@@ -1,4 +1,4 @@
-# Settings of the pipeline. Values come from main.ipynb.
+# Settings of the pipeline.
 import os
 import json
 import logging
@@ -7,7 +7,7 @@ from pathlib import Path
 # backend folder
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Folder with the saved models (copy the models folder of the notebook here)
+# Folder with the saved models (put the models folder here)
 MODELS_DIR = Path(os.environ.get("MODELS_DIR", BASE_DIR / "models"))
 FRONTEND_DIR = Path(os.environ.get("FRONTEND_DIR", BASE_DIR.parent / "frontend"))
 
@@ -34,7 +34,7 @@ except (OSError, KeyError, ValueError, TypeError):
 CLASS_NAMES = ["High", "Medium", "Low"]  # class 0, 1 and 2 of the model
 HIGH_IDX = 0
 
-# The 14 model inputs, same order as FEATURE_COLS in the notebook (cell 91)
+# The 14 model inputs, in the order the model was trained on
 FEATURE_COLS = [
     "Dislikes_sentiment",
     "Likes_sentiment",
@@ -54,7 +54,7 @@ FEATURE_COLS = [
 # Text columns the CatBoost pipeline encodes
 ENCODE_COLS = ["Place", "Title"]
 
-# Pre-trained models used for feature extraction (cells 43 to 47)
+# Pre-trained models used for feature extraction
 SPACY_MODEL = "en_core_web_sm"
 SENTIMENT_MODEL = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
@@ -79,7 +79,7 @@ KEYWORD_CATEGORIES = {
     "culture": ["culture", "politic", "team", "environment"],
 }
 
-# BERTopic model saved by the notebook (cell 50): models/bertopic/<prefix>/n_<topics>
+# Saved BERTopic model: models/bertopic/<prefix>/n_<topics>
 # Only Dislikes is used. labels = name of each topic id.
 TOPIC_MODELS = {
     "Dislikes": {

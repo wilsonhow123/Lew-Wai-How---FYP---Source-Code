@@ -6,6 +6,7 @@ import threading
 import joblib
 import numpy as np
 import pandas as pd
+from catboost import Pool
 
 from .cleaning import PreprocessState, clean_frame
 from .config import (
@@ -27,7 +28,7 @@ log = logging.getLogger("turnover.predictor")
 
 # Pick the class of each row
 def predict_with_threshold(proba, t):
-    # Same rule as cell 109 of the notebook: High when P(High) >= t, else the larger of Medium and Low
+    # High when P(High) >= t, else the larger of Medium and Low
     other = 1 + np.argmax(proba[:, 1:], axis=1)
     return np.where(proba[:, 0] >= t, 0, other)
 
@@ -74,10 +75,8 @@ class Predictor:
             X[col] = X[col].astype(str)
         return X, df["Swapped"].to_numpy(), main_topics, {"Dislikes": df["Dislikes"].tolist(), "Likes": df["Likes"].tolist()}, df["Title_full"].tolist()
 
-    # SHAP values for the High class, from CatBoost itself (same method as compute_shap in the notebook)
+    # SHAP values for the High class, from CatBoost itself
     def _shap_high(self, X):
-        from catboost import Pool
-
         pre = self.model[:-1]
         cb_model = self.model.named_steps["model"]
 

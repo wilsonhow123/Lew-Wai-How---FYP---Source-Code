@@ -35,7 +35,7 @@ def main():
     raw = pd.read_parquet(data_dir / "raw.parquet")
     cleaned = pd.read_parquet(data_dir / "cleaned.parquet")
 
-    # Same rows as the notebook: only the year 2023
+    # Only the year 2023
     raw["Date"] = pd.to_datetime(raw["Date"], errors="coerce")
     raw = raw[raw["Date"].dt.year == 2023]
 
@@ -50,7 +50,7 @@ def main():
     place_known = counts[counts > PLACE_MAX_TYPO_COUNT].index.tolist()
     place_vocab = counts[counts >= PLACE_MIN_COUNT].index.tolist()
 
-    # The 100 most common cleaned values (group_top_titles in the notebook)
+    # The 100 most common cleaned values (top 100 grouping)
     top_titles = cleaned["Title"].value_counts().head(TOP_N).index.tolist()
     top_places = cleaned["Place"].value_counts().head(TOP_N).index.tolist()
 

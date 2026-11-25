@@ -2,6 +2,9 @@
 # Dislikes comments are grouped with KMeans on their MiniLM embeddings, and each group is named
 # by its most typical words (TF-IDF). Only describes the batch; it does not change any prediction.
 import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+from sklearn.metrics import silhouette_score
 
 # Settings
 MIN_COMMENTS = 10        # fewer comments than this give no useful groups
@@ -18,9 +21,6 @@ def candidate_groups(n):
 
 # Try each k and keep the one with the best silhouette score
 def _choose_k(embeddings):
-    from sklearn.cluster import KMeans
-    from sklearn.metrics import silhouette_score
-
     n = len(embeddings)
     best = None
     for k in range(2, candidate_groups(n) + 1):
@@ -36,8 +36,6 @@ def _choose_k(embeddings):
 # Return a list of groups (largest first), or None when there are too few comments.
 # texts: cleaned Dislikes comments. embeddings: one row per comment.
 def find_group_topics(texts, embeddings):
-    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
-
     # Skip empty comments
     keep = [i for i, t in enumerate(texts) if str(t).strip().lower() not in NO_COMMENT]
     if len(keep) < MIN_COMMENTS:

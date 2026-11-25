@@ -1,5 +1,8 @@
-# Feature extraction. Follows transforming2 and the keyword part of transforming3 in main.ipynb.
+# Feature extraction: word types, sentiment and keyword features.
 import pandas as pd
+import spacy
+import torch
+from transformers import pipeline
 
 from .config import (
     KEYWORD_CATEGORIES,
@@ -17,7 +20,6 @@ _sentiment_pipeline = None
 def get_nlp():
     global _nlp
     if _nlp is None:
-        import spacy
         _nlp = spacy.load(SPACY_MODEL, disable=["ner"])
     return _nlp
 
@@ -26,9 +28,6 @@ def get_nlp():
 def get_sentiment_pipeline():
     global _sentiment_pipeline
     if _sentiment_pipeline is None:
-        import torch
-        from transformers import pipeline
-
         device = 0 if torch.cuda.is_available() else -1
         _sentiment_pipeline = pipeline(
             "sentiment-analysis",
@@ -127,7 +126,7 @@ def extract_text_features(df):
     df["Likes_sentiment"] = sentiment_score(df["Likes"].tolist())
     df["Dislikes_sentiment"] = sentiment_score(df["Dislikes"].tolist())
 
-    # The notebook swaps Likes and Dislikes when they look reversed
+    # Swap Likes and Dislikes when they look reversed
     swap_mask = (df["Dislikes_sentiment"] > 0) & (df["Likes_sentiment"] < 0)
     if swap_mask.sum() > 0:
         suffixes = ["", "_is_provided", "_word_count", "_sentiment"] + [f"_{name}_ratio" for name in POS_FEATURES]
