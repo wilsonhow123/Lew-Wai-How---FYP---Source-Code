@@ -226,9 +226,40 @@ function inputBox(emp) {
     '<div><h5>Dislikes</h5>' + text(emp.dislikes) + '</div></div></div>';
 }
 
+/* Notice shown when the Likes and Dislikes text looked reversed and the system switched them */
+function swapBox(r) {
+  if (!r.swapped) return "";
+  return '<div class="swap-box"><b>Likes and Dislikes were switched</b>' +
+    'The Likes comment sounded negative and the Dislikes comment sounded positive, so they may have been entered in the wrong boxes. ' +
+    'The system switched them before scoring. Please check the input above. If it was correct, treat this result with care.</div>';
+}
+
+const COLORS = { Low: "#2E9E6B", Moderate: "#D58A12", Medium: "#D58A12", High: "#D14B4B" };
+
+/* Donut chart (SVG, no library). parts: [{ label, value, color }] */
+function donut(parts) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  if (!total) return "";
+  let offset = 25;   // start at the top
+  let rings = "";
+  parts.forEach(p => {
+    if (!p.value) return;
+    const len = (p.value / total) * 100;
+    rings += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + p.color + '" stroke-width="6" ' +
+      'stroke-dasharray="' + len + ' ' + (100 - len) + '" stroke-dashoffset="' + offset + '"><title>' +
+      esc(p.label + ": " + p.value + " (" + Math.round(len) + "%)") + '</title></circle>';
+    offset -= len;
+  });
+  const label = parts.map(p => p.label + " " + p.value).join(", ");
+  return '<svg viewBox="0 0 42 42" role="img" aria-label="' + esc(label) + '">' +
+    '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF1F5" stroke-width="6"></circle>' + rings +
+    '<text x="21" y="20.5" text-anchor="middle" font-size="7" font-weight="700" fill="#1F2937">' + total + '</text>' +
+    '<text x="21" y="26" text-anchor="middle" font-size="3.2" fill="#6B7280">employees</text></svg>';
+}
+
 /* One full result block (input + category + chart + field description + summary) */
 function resultBlock(emp, r, openHelp) {
-  return inputBox(emp) +
+  return inputBox(emp) + swapBox(r) +
     '<div class="result-grid" style="margin-top:18px">' +
       '<div class="sub-box">' +
         '<h4>Turnover intention category</h4>' +
@@ -249,12 +280,25 @@ function showError(msg) {
   const el = $("errorMsg");
   el.textContent = msg;
   el.classList.remove("hidden");
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function clearError() { $("errorMsg").classList.add("hidden"); }
 
-function setLoading(on) {
+/* Show the loading box and move the page down to it, so the user can see that the work is running */
+function setLoading(on, count) {
   $("loading").classList.toggle("hidden", !on);
-  if (on) $("results").classList.add("hidden");
+  ["btnEvalSingle", "btnEvalMulti"].forEach(id => {
+    const b = $(id);
+    if (!b) return;
+    if (on) { b.disabled = true; b.dataset.label = b.textContent; b.textContent = "Evaluating..."; }
+    else { b.textContent = b.dataset.label || "Evaluate"; b.disabled = (id === "btnEvalMulti" && batchEmployees.length === 0); }
+  });
+  if (on) {
+    $("results").classList.add("hidden");
+    $("loadingText").textContent = count > 1 ? "Evaluating " + count + " employees, please wait..." : "Evaluating, please wait...";
+    $("loadingSub").textContent = count > 20 ? "This can take about a minute for a large file. Please keep this page open." : "";
+    $("loading").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 }
 
 /* -----------------------------------------------------
@@ -280,11 +324,13 @@ function initPredictPage() {
   $("fileInput").addEventListener("change", e => handleFile(e.target.files[0]));
   $("btnEvalMulti").addEventListener("click", runMultiple);
   $("btnMore").addEventListener("click", openModal);
+  $("btnReport").addEventListener("click", downloadReport);
   $("modalClose").addEventListener("click", closeModal);
   $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").classList.contains("hidden")) closeModal(); });
   $("detailBack").addEventListener("click", showList);
-  ["fEmployee", "fCategory", "fPriority"].forEach(id => $(id).addEventListener("change", renderEmployeeList));
+  $("fSearch").addEventListener("input", renderEmployeeList);
+  ["fCategory", "fPriority"].forEach(id => $(id).addEventListener("change", renderEmployeeList));
 
   // Drag and drop
   const dz = $("dropzone");
@@ -325,7 +371,7 @@ async function runSingle() {
     return;
   }
 
-  setLoading(true);
+  setLoading(true, 1);
   aiQueue.length = 0;
   try {
     const results = await evaluate([emp]);
@@ -337,7 +383,7 @@ async function runSingle() {
     const box = $("singleResult");
     box.classList.remove("hidden");
     box.innerHTML = '<div class="panel fade-in"><h2 class="panel-title">Result</h2>' +
-      resultBlock(emp, r, true) + '</div>';
+      resultBlock(emp, r, false) + '</div>';
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     showError("Could not evaluate: " + err.message);
@@ -401,7 +447,7 @@ function rowsToEmployees(rows) {
 
 async function runMultiple() {
   clearError();
-  setLoading(true);
+  setLoading(true, batchEmployees.length);
   aiQueue.length = 0;
   try {
     batchResults = await evaluate(batchEmployees);
@@ -437,6 +483,25 @@ function renderOverview() {
     prio[r.priority] = (prio[r.priority] || 0) + 1;
   });
 
+  $("distPie").innerHTML = donut([
+    { label: "Low", value: counts.Low, color: COLORS.Low },
+    { label: "Medium", value: counts.Medium, color: COLORS.Medium },
+    { label: "High", value: counts.High, color: COLORS.High }
+  ]);
+  $("prioPie").innerHTML = donut([
+    { label: "Low priority", value: prio.Low, color: COLORS.Low },
+    { label: "Moderate priority", value: prio.Moderate, color: COLORS.Moderate },
+    { label: "High priority", value: prio.High, color: COLORS.High }
+  ]);
+
+  const swapped = batchResults.filter(r => r.swapped).length;
+  const note = $("swapNote");
+  note.classList.toggle("hidden", swapped === 0);
+  if (swapped) {
+    note.textContent = swapped + (swapped === 1 ? " employee has" : " employees have") +
+      " Likes and Dislikes that looked reversed. The system switched them before scoring. They are marked in the employee list.";
+  }
+
   $("distBars").innerHTML =
     barRow("Low", counts.Low, total, "var(--low)") +
     barRow("Medium", counts.Medium, total, "var(--mid)") +
@@ -462,14 +527,92 @@ function renderOverview() {
 }
 
 function fillFilter() {
-  const sel = $("fEmployee");
-  let html = '<option value="all">All employees (' + batchEmployees.length + ')</option>';
-  batchEmployees.forEach((emp, i) => {
-    html += '<option value="' + i + '">' + esc(emp.id) + (emp.title ? " - " + esc(emp.title) : "") + '</option>';
-  });
-  sel.innerHTML = html;
+  $("fSearch").value = "";
   $("fCategory").value = "all";
   $("fPriority").value = "all";
+}
+
+/* ---------- Downloadable report (one HTML file, opens in any browser, can be printed as PDF) ---------- */
+function reportHtml() {
+  const total = batchResults.length;
+  const counts = { Low: 0, Medium: 0, High: 0 };
+  const prio = { Low: 0, Moderate: 0, High: 0 };
+  batchResults.forEach(r => { counts[r.category]++; prio[r.priority] = (prio[r.priority] || 0) + 1; });
+  const swapped = batchResults.filter(r => r.swapped).length;
+
+  const legend = parts => '<ul class="lg">' + parts.map(p =>
+    '<li><i style="background:' + p.color + '"></i>' + esc(p.label) + ': <b>' + p.value + '</b> (' +
+    Math.round(total ? p.value / total * 100 : 0) + '%)</li>').join("") + '</ul>';
+  const catParts = [
+    { label: "Low", value: counts.Low, color: COLORS.Low },
+    { label: "Medium", value: counts.Medium, color: COLORS.Medium },
+    { label: "High", value: counts.High, color: COLORS.High }
+  ];
+  const prioParts = [
+    { label: "Low priority", value: prio.Low, color: COLORS.Low },
+    { label: "Moderate priority", value: prio.Moderate, color: COLORS.Moderate },
+    { label: "High priority", value: prio.High, color: COLORS.High }
+  ];
+
+  const topicBlock = (title, groups) => {
+    if (!groups || !groups.length) return '<h3>' + title + ' comments</h3><p class="m">No topics can be shown. At least 10 employees with a ' + title + ' comment are needed.</p>';
+    return '<h3>' + title + ' comments</h3><table><tr><th>Topic</th><th>Employees</th><th>Example</th></tr>' +
+      groups.map(g => '<tr><td>' + esc(g.name) + '</td><td>' + g.count + ' of ' + g.total + '</td><td>' + esc(g.example) + '</td></tr>').join("") + '</table>';
+  };
+  const g = groupTopics || {};
+
+  const order = batchResults.map((_, i) => i).sort((a, b) => (batchResults[b].srpi || 0) - (batchResults[a].srpi || 0));
+  const rows = order.map(i => {
+    const e = batchEmployees[i], r = batchResults[i];
+    return '<tr><td>' + esc(e.id) + '</td><td>' + esc(e.title || "-") + '</td><td>' + esc(e.place || "-") + '</td>' +
+      '<td style="color:' + COLORS[r.category] + ';font-weight:700">' + esc(r.category) + '</td>' +
+      '<td>' + pct((r.probabilities || {}).High || 0) + '</td>' +
+      '<td style="color:' + COLORS[r.priority] + ';font-weight:700">' + esc(r.priority) + '</td>' +
+      '<td>' + esc(r.job_level_name || "-") + '</td>' +
+      '<td>' + (r.swapped ? "Likes and Dislikes switched" : "") + '</td></tr>';
+  }).join("");
+
+  const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>Turnover Risk Report</title><style>' +
+    'body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#1F2937;background:#F4F6F9;margin:0;line-height:1.5}' +
+    '.w{max-width:1000px;margin:0 auto;padding:28px 20px}h1{color:#1E3A5F;margin:0 0 4px}h2{color:#1E3A5F;margin:30px 0 10px;font-size:1.2rem}h3{margin:18px 0 8px;font-size:1rem}' +
+    '.m{color:#6B7280;font-size:.9rem}.card{background:#fff;border:1px solid #DDE3EA;border-radius:12px;padding:18px 20px;margin-top:14px}' +
+    '.kpi{display:flex;gap:14px;flex-wrap:wrap}.kpi div{flex:1;min-width:140px;background:#E8F1FB;border-radius:10px;padding:12px 16px}.kpi b{display:block;font-size:1.6rem;color:#1E3A5F}' +
+    '.pies{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pie{text-align:center}.pie svg{width:190px;height:190px}' +
+    '.lg{list-style:none;padding:0;margin:8px 0 0;text-align:left;display:inline-block;font-size:.9rem}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}' +
+    'table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #E5E9EF;vertical-align:top}th{background:#F4F6F9;color:#1E3A5F}' +
+    '.note{background:#FDF1DC;border-left:4px solid #D58A12;border-radius:8px;padding:10px 14px;margin-top:14px;font-size:.9rem}' +
+    'button{background:#1E3A5F;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:.9rem;cursor:pointer;float:right}' +
+    '@media print{body{background:#fff}button{display:none}.card{break-inside:avoid}}@media(max-width:700px){.pies{grid-template-columns:1fr}}' +
+    '</style></head><body><div class="w">' +
+    '<button onclick="window.print()">Print or save as PDF</button>' +
+    '<h1>Turnover Risk Report</h1><p class="m">Created on ' + date + ' &middot; TurnoverInsight (UAT version)</p>' +
+    '<div class="card"><div class="kpi"><div><b>' + total + '</b>Employees</div><div><b>' + counts.High + '</b>High turnover intention</div>' +
+    '<div><b>' + prio.High + '</b>High retention priority</div></div>' +
+    (swapped ? '<p class="note">' + swapped + (swapped === 1 ? " employee has" : " employees have") + ' Likes and Dislikes that looked reversed. They were switched before scoring and are marked in the table below.</p>' : '') +
+    '</div>' +
+    '<h2>Group overview</h2><div class="card pies">' +
+    '<div class="pie"><h3>Turnover intention categories</h3>' + donut(catParts) + '<br>' + legend(catParts) + '</div>' +
+    '<div class="pie"><h3>Retention priority</h3>' + donut(prioParts) + '<br>' + legend(prioParts) + '</div></div>' +
+    '<p class="m" style="margin-top:10px">Retention priority looks at the chance of High turnover intention and the job level. A higher job level gives a higher priority.</p>' +
+    '<h2>Common topics in this group</h2><div class="card">' + topicBlock("Dislikes", g.Dislikes) + topicBlock("Likes", g.Likes) +
+    '<p class="m">These topics come only from the comments in this upload.</p></div>' +
+    '<h2>Employees (highest priority first)</h2><div class="card"><table><tr><th>Employee</th><th>Job title</th><th>Place</th><th>Turnover intention</th>' +
+    '<th>Chance of High</th><th>Priority</th><th>Job level</th><th>Note</th></tr>' + rows + '</table></div>' +
+    '</div></body></html>';
+}
+
+function downloadReport() {
+  if (!batchResults.length) return;
+  const blob = new Blob([reportHtml()], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "turnover-report-" + new Date().toISOString().slice(0, 10) + ".html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* ---------- The card that opens with the More button ---------- */
@@ -493,22 +636,18 @@ function showList() {
 
 /* The list: filter by employee, intention and priority. Gemini is not called here. */
 function renderEmployeeList() {
-  const who = $("fEmployee").value;
+  const query = $("fSearch").value.trim().toLowerCase();
   const category = $("fCategory").value;
   const priority = $("fPriority").value;
 
-  // A chosen employee replaces the other two filters
-  $("fCategory").disabled = who !== "all";
-  $("fPriority").disabled = who !== "all";
-
-  let indexes = batchEmployees.map((_, i) => i);
-  if (who !== "all") {
-    indexes = [Number(who)];
-  } else {
-    indexes = indexes.filter(i =>
+  // Search by ID or name (also matches the job title), together with the two filters
+  const indexes = batchEmployees.map((_, i) => i).filter(i => {
+    const emp = batchEmployees[i];
+    const text = (emp.id + " " + (emp.title || "")).toLowerCase();
+    return (!query || text.includes(query)) &&
       (category === "all" || batchResults[i].category === category) &&
-      (priority === "all" || batchResults[i].priority === priority));
-  }
+      (priority === "all" || batchResults[i].priority === priority);
+  });
   // Highest priority score first
   indexes.sort((a, b) => (batchResults[b].srpi || 0) - (batchResults[a].srpi || 0));
 
@@ -524,13 +663,16 @@ function renderEmployeeList() {
     const r = batchResults[i];
     return '<div class="emp-row">' +
       '<div class="emp-info"><b>' + esc(emp.id) + '</b>' +
-      '<span class="meta">' + esc(emp.title || "No title") + ' &middot; ' + esc(emp.place || "No place") + '</span></div>' +
+      '<span class="meta">' + esc(emp.title || "No title") + ' &middot; ' + esc(emp.place || "No place") + '</span>' +
+      (r.swapped ? '<span class="tag-swap">Likes and Dislikes switched</span>' : '') + '</div>' +
       '<div class="emp-badges">' + badge(r.category) + prioBadge(r.priority || "Low") + '</div>' +
-      '<button type="button" class="btn btn-small" data-detail="' + i + '">Detail</button></div>';
+      '<button type="button" class="btn btn-small btn-detail" data-detail="' + i + '">View detail &rarr;</button></div>';
   }).join("");
 
-  $("employeeList").querySelectorAll("[data-detail]").forEach(btn =>
-    btn.addEventListener("click", () => showDetail(Number(btn.dataset.detail))));
+  $("employeeList").querySelectorAll(".emp-row").forEach(row => {
+    const btn = row.querySelector("[data-detail]");
+    row.addEventListener("click", () => showDetail(Number(btn.dataset.detail)));   // the whole row opens the detail
+  });
 }
 
 /* Detail of one employee. Gemini is asked here, only the first time this employee is opened. */
@@ -542,7 +684,7 @@ function showDetail(i) {
   $("listView").classList.add("hidden");
   $("detailView").classList.remove("hidden");
   $("modalTitle").textContent = emp.id;
-  $("detailBody").innerHTML = resultBlock(emp, r, true);
+  $("detailBody").innerHTML = resultBlock(emp, r, false);
   $("modal").querySelector(".modal-card").scrollTop = 0;
 }
 

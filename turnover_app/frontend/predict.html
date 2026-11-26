@@ -34,19 +34,23 @@
       <form id="singleForm" class="form-grid" autocomplete="off">
         <div class="field">
           <label for="inTitle">Job Title</label>
+          <span class="field-hint">The employee's job title as written in the company, such as Software Engineer or Senior HR Manager. It is used to find the job level.</span>
           <input id="inTitle" type="text" placeholder="e.g. Software Engineer">
         </div>
         <div class="field">
           <label for="inPlace">Place</label>
+          <span class="field-hint">The city where the employee works, such as Kuala Lumpur or Pune. A state or a short address also works.</span>
           <input id="inPlace" type="text" placeholder="e.g. Kuala Lumpur">
         </div>
         <div class="field full">
           <label for="inLikes">Likes</label>
-          <textarea id="inLikes" rows="4" placeholder="What does the employee like about the job?"></textarea>
+          <span class="field-hint">Write what the employee likes about working in the company, in their own words. For example the team, the work, the benefits or the learning chances. Write at least one sentence.</span>
+          <textarea id="inLikes" rows="4" placeholder="e.g. Supportive team and flexible working hours."></textarea>
         </div>
         <div class="field full">
           <label for="inDislikes">Dislikes</label>
-          <textarea id="inDislikes" rows="4" placeholder="What does the employee dislike about the job?"></textarea>
+          <span class="field-hint">Write what the employee dislikes or wants to be better, in their own words. For example the workload, the pay, the manager or the promotion chances. Write "nothing" if there is no dislike.</span>
+          <textarea id="inDislikes" rows="4" placeholder="e.g. Too much overtime and slow promotions."></textarea>
         </div>
         <div class="field full actions">
           <button type="button" id="btnFillExample" class="btn btn-ghost">Fill example</button>
@@ -63,11 +67,18 @@
           <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
         </label>
         <p id="fileInfo" class="file-info hidden"></p>
-        <p class="hint">
-          The file needs these column names in the first row: <b>Likes</b>, <b>Dislikes</b>, <b>Title</b>, <b>Place</b>.
-          An optional <b>Name</b> or <b>ID</b> column helps to find each employee.
-          <a href="sample_employees_100.csv" download>Download a sample file (100 employees)</a>
-        </p>
+        <div class="hint">
+          <p>Put these column names in the first row of the file. Each row below is one employee.</p>
+          <ul class="col-help">
+            <li><b>Title</b> &ndash; the job title, such as Software Engineer.</li>
+            <li><b>Place</b> &ndash; the city where the employee works, such as Kuala Lumpur.</li>
+            <li><b>Likes</b> &ndash; what the employee likes about the company, in their own words.</li>
+            <li><b>Dislikes</b> &ndash; what the employee dislikes, in their own words. Write "nothing" if there is none.</li>
+            <li><b>Name</b> or <b>ID</b> (optional) &ndash; helps you find each employee in the results.</li>
+          </ul>
+          <p>A row needs at least a Likes or a Dislikes comment. At least 10 comments are needed to show common topics.</p>
+          <p><a href="sample_employees_100.csv" download>Download a sample file (100 employees)</a></p>
+        </div>
         <div class="actions">
           <button type="button" class="btn" id="btnEvalMulti" disabled>Evaluate</button>
         </div>
@@ -79,7 +90,8 @@
     <!-- Loading -->
     <div id="loading" class="loading hidden">
       <div class="spinner"></div>
-      <p>Evaluating, please wait...</p>
+      <p id="loadingText">Evaluating, please wait...</p>
+      <p class="muted" id="loadingSub"></p>
     </div>
 
     <!-- Results -->
@@ -93,15 +105,25 @@
         <div class="panel">
           <div class="filter-row">
             <h2 class="panel-title">Group overview</h2>
-            <button type="button" class="btn" id="btnMore">More: see each employee</button>
+            <button type="button" class="btn btn-ghost" id="btnReport">Download report</button>
           </div>
+          <div class="more-callout">
+            <div>
+              <b>See the result of each employee</b>
+              <span>Open the list to find an employee by name, turnover intention or priority. Then click View detail to see the reasons and the summary.</span>
+            </div>
+            <button type="button" class="btn btn-more" id="btnMore">See each employee &rarr;</button>
+          </div>
+          <p id="swapNote" class="swap-note hidden"></p>
           <div class="overview">
             <div>
               <h3 class="small-title">Turnover intention categories</h3>
+              <div id="distPie" class="pie-wrap"></div>
               <div id="distBars"></div>
             </div>
             <div>
               <h3 class="small-title">Retention priority</h3>
+              <div id="prioPie" class="pie-wrap"></div>
               <div id="prioBars"></div>
               <p class="muted topic-note">Priority looks at the chance of High turnover intention and the job level. A higher job level gives a higher priority.</p>
             </div>
@@ -132,8 +154,8 @@
       <div id="listView">
         <div class="modal-filters">
           <div class="field">
-            <label for="fEmployee">Employee</label>
-            <select id="fEmployee"></select>
+            <label for="fSearch">Search employee</label>
+            <input id="fSearch" type="text" placeholder="Type an ID or a name" autocomplete="off">
           </div>
           <div class="field">
             <label for="fCategory">Turnover intention</label>
