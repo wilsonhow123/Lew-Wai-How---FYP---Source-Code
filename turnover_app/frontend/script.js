@@ -146,10 +146,14 @@ function summaryInner(r) {
   const ai = aiState.get(r) || { state: "none" };
   if (ai.state === "pending") return '<p class="ai-status">Writing the explanation...</p>';
   if (ai.state === "done") {
-    return paragraphs(ai.lines) + '<p class="ai-note">This summary was written automatically from the results above.</p>';
+    return '<span class="src-tag ai">Written by AI (Gemini)</span>' + paragraphs(ai.lines) +
+      '<p class="ai-note">The AI wrote this summary from the results above. It does not see the original comments.</p>';
   }
-  const standard = paragraphs(Array.isArray(r.summary) ? r.summary : []);
-  return standard;
+  // Standard summary (template). Say why it is shown when the AI summary was expected
+  const why = ai.state === "failed" ? " The AI summary could not be loaded, so this one is shown."
+    : ai.state === "off" ? " The AI summary is not turned on." : "";
+  return '<span class="src-tag std">Standard summary</span>' + paragraphs(Array.isArray(r.summary) ? r.summary : []) +
+    '<p class="ai-note">Written from a fixed template using the results above.' + why + '</p>';
 }
 
 function refreshSummary(r) {
@@ -257,20 +261,57 @@ function donut(parts) {
     '<text x="21" y="26" text-anchor="middle" font-size="3.2" fill="#6B7280">employees</text></svg>';
 }
 
+/* Chance of each group. The group of the result is marked, and a close call is pointed out */
+function groupChances(r) {
+  const probs = r.probabilities || {};
+  const names = ["Low", "Medium", "High"];
+  const others = names.filter(n => n !== r.category).sort((a, b) => (probs[b] || 0) - (probs[a] || 0));
+  const next = others[0];
+  const gap = (probs[r.category] || 0) - (probs[next] || 0);
+  const rows = names.map(n => {
+    const v = probs[n] || 0;
+    const mine = n === r.category;
+    return '<div class="prob-row' + (mine ? ' mine' : '') + '"><span>' + n + '</span>' +
+      '<div class="bar-track"><i style="width:' + pct(v) + ';background:' + meterColor(n) + '"></i></div>' +
+      '<span class="prob-val">' + pct(v) + (mine ? ' &larr; result' : '') + '</span></div>';
+  }).join("");
+  const close = Math.abs(gap) <= 0.10
+    ? '<p class="close-note">This is a close result. ' + next + ' is only ' + Math.round(Math.abs(gap) * 100) +
+      ' points ' + (gap >= 0 ? "behind" : "ahead") + '.</p>'
+    : "";
+  return '<p class="score-text">Chance of each group</p>' + rows + close;
+}
+
+/* Extra words for a tone that raises the risk, so a positive Likes comment is not read as a bad thing */
+function toneNotes(shap) {
+  const notes = [];
+  (shap || []).forEach(s => {
+    if (!(s.value > 0) || typeof s.input !== "number") return;
+    if (s.feature === "Likes_sentiment") {
+      notes.push("<b>Tone of Likes:</b> " + (s.input >= 0.15
+        ? "the Likes comment is positive, but it is less positive than the Likes of employees with low risk. This is why it raises the risk."
+        : "the Likes comment is less positive than the Likes of employees with low risk. This is why it raises the risk."));
+    } else if (s.feature === "Dislikes_sentiment") {
+      notes.push("<b>Tone of Dislikes:</b> " + (s.input <= -0.15
+        ? "the Dislikes comment is more negative than the Dislikes of employees with low risk."
+        : "the tone of the Dislikes comment is closer to the Dislikes of employees with higher risk."));
+    }
+  });
+  return notes.length ? '<div class="tone-notes">' + notes.map(n => "<p>" + n + "</p>").join("") + "</div>" : "";
+}
+
 /* One full result block (input + category + chart + field description + summary) */
 function resultBlock(emp, r, openHelp) {
   return inputBox(emp) + swapBox(r) +
     '<div class="result-grid" style="margin-top:18px">' +
       '<div class="sub-box">' +
         '<h4>Turnover intention category</h4>' +
-        '<div class="category-big">' + badge(r.category) +
-        '<p class="score-text">Chance of this group: ' + pct(r.score) + '</p>' +
-        '<div class="meter"><i style="width:' + pct(r.score) + ';background:' + meterColor(r.category) + '"></i></div></div>' +
+        '<div class="category-big">' + badge(r.category) + '</div>' + groupChances(r) +
         '<div class="priority-box"><h4>Retention priority</h4>' + prioBadge(r.priority || "Low") +
         '<p class="muted">Based on the chance of High turnover intention (' + pct((r.probabilities || {}).High || 0) + ') and the job level (' +
         esc((r.job_level_name || "").toLowerCase()) + '). A higher priority means this employee should be discussed first.</p></div>' +
       '</div>' +
-      '<div class="sub-box"><h4>Why this result</h4>' + shapChart(r.shap) + fieldHelp(r.shap, openHelp) + '</div>' +
+      '<div class="sub-box"><h4>Why this result</h4>' + shapChart(r.shap) + toneNotes(r.shap) + fieldHelp(r.shap, openHelp) + '</div>' +
     '</div>' +
     '<div class="sub-box" style="margin-top:18px"><h4>Summary</h4>' +
       '<div data-summary-rid="' + rid(r) + '">' + summaryInner(r) + '</div></div>';
