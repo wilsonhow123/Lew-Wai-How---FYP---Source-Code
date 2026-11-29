@@ -1,7 +1,6 @@
-turnover_app/.env
-turnover_app/__pycache__/
-turnover_app/backend/__pycache__/
-turnover_app/backend/pipeline/__pycache__/
+.env
+__pycache__
+*.pyc
 .venv
 catboost_info
 models
