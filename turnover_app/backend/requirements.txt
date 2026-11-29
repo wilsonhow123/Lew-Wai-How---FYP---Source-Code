@@ -9,3 +9,28 @@ pyarrow==26.0.1
 
 # For topic
 pynndescent==0.5.13
+
+# Same with notebook
+numpy==2.2.6 
+matplotlib==3.10.0 
+pandas==2.3.3 
+seaborn==0.13.2 
+torch==2.12.1 
+spacy==3.8.14 
+transformers==5.9.0 
+datasets==5.0.0 
+tqdm==4.68.3 
+bertopic==0.17.4 
+gensim==4.4.0 
+umap-learn==0.5.12 
+scikit-learn==1.7.2 
+stepmix==3.0.0 
+ipywidgets==7.7.1 
+sentence_transformers==5.7.0 
+skrebate==0.8.4 
+rapidfuzz==3.14.6 
+xgboost==3.4.1 
+lightgbm==4.7.0 
+catboost==1.2.10 
+imblearn==0.0 
+shap==0.53.0
