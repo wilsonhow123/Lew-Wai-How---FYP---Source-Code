@@ -71,8 +71,8 @@ Check `http://localhost:7860/api/health` to see that the models and Gemini are r
 2. Create a **Private** repository on hub.docker.com. A public repository can be downloaded by anyone, and the image contains your models.
 3. Push the image:
    ```
-   docker tag turnover-insight YOUR_DOCKER_ID/turnover-insight:1
-   docker push YOUR_DOCKER_ID/turnover-insight:1
+   docker tag turnover-insight DOCKER_ID/turnover-insight:1
+   docker push DOCKER_ID/turnover-insight:1
    ```
 4. On the server, run `docker login`, then:
    ```
