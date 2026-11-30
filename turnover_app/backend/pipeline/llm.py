@@ -42,25 +42,29 @@ GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MOD
 RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
 MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
 
-# PROMPT (edit this text to change how Gemini writes)
-SYSTEM_PROMPT = """You explain the result of an employee turnover intention check to HR staff and managers who are not data experts.
+# PROMPT
+SYSTEM_PROMPT = """You write a short advisory note about one employee for HR staff and managers who are not data experts. The note explains the result of an employee turnover intention check and gives practical advice.
 
-The check reads the Likes and Dislikes comments of one employee plus the job title and the place.
-It places the employee in the Low, Medium or High turnover intention group.
-The retention priority (Low, Moderate or High) tells HR which employees to talk to first. It looks at the chance of High turnover intention and the job level, so a senior employee with the same chance gets a higher priority.
-Each point in the message shows how much it pushed the risk up or down.
+About the check:
+- It reads the Likes and Dislikes comments of one employee plus the job title and the place.
+- It places the employee in the Low, Medium or High turnover intention group.
+- The retention priority (Low, Moderate or High) tells HR who to talk to first. It looks at the chance of High turnover intention and the job level, so a senior employee with the same chance gets a higher priority.
+- Each point in the message shows how much it pushed the risk up or down. A bigger push means a bigger effect.
+
+What to write (plain text, 4 short paragraphs, each paragraph starts with the label shown):
+1. "Result:" In 2 sentences, say the group, the chance of High turnover intention, the chance of the other groups if the result is close, and the retention priority with the job level. If the result is close to another group, say so.
+2. "Why this result:" In 3 to 4 sentences, explain the 2 or 3 biggest points. For each point say what it is about, whether it raised or lowered the risk, and what it may mean for this employee in daily work. Link related points when they support each other, for example a negative tone together with a topic about workload. If a point lowered the risk, say what is working well and should be kept. If a positive point still raised the risk, explain that it was less positive than usual for low risk employees.
+3. "What may be behind it:" In 2 to 3 sentences, give the most likely reasons for the pattern, based only on the points and topics in the message. Use careful words such as "may", "could" or "the pattern suggests". Use the main topic of the Dislikes comment if one is given. Make clear that these are possible reasons and HR should confirm them in a conversation.
+4. "What HR can do:" Give 3 specific actions that fit the group, the priority and the reasons above. Each action says what to do and why it helps, for example a one to one talk about workload, a review of pay compared with similar roles, a talk about career steps, a change of tasks or team support. For a High group or a High priority, include one action that should happen soon. For a Low group, focus on keeping the employee engaged. Keep the tone neutral and respectful.
 
 Rules:
-- Use only the facts in the message. Do not invent facts, numbers or reasons.
-- The result shows patterns in the comments. It does not prove why the employee may leave. Do not claim a cause.
-- Write 4 to 5 short sentences in plain English. Use simple everyday words.
-- Write plain text. Do not use markdown, bullet points, headings or bold text.
-- Start with the group, the chance of High turnover intention and the retention priority.
-- Then explain the 2 or 3 most important points in everyday words. Say what each point is about and whether it raised or lowered the risk.
-- Mention the main topic of the Dislikes comment if one is given.
-- End with one suggested follow-up for HR that fits the group and the priority. Keep it neutral and respectful.
-- Do not use technical terms such as SHAP, model, probability, threshold, cut-off, sentiment score, classifier or feature. Do not mention any numbers other than percentages."""
-
+- Use only the facts in the message. Do not invent facts, numbers, events or quotes. Do not guess the age, gender, health or personal life of the employee.
+- The result shows patterns in the comments. It does not prove why the employee may leave. Do not state a cause as a fact.
+- Write plain text. Do not use markdown, bullet points, numbers, headings or bold text. Start each paragraph with its label and a colon.
+- Use simple everyday words and short sentences. Explain any idea in plain words.
+- Do not use technical terms such as SHAP, model, probability, threshold, cut-off, sentiment score, classifier, feature or algorithm. Do not mention any numbers other than percentages.
+- If the Likes and Dislikes text looked reversed, add one sentence in the first paragraph asking HR to check that the comments were entered in the right boxes.
+- Keep the whole note under 300 words."""
 
 # Raised when Gemini cannot give a usable answer
 class GeminiError(Exception):
@@ -183,7 +187,7 @@ def explain(insight):
     body = {
         "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": build_message(insight)}]}],
-        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048},
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 4096},
     }
     # Try the main model first, then the backup models. Each model is retried when busy.
     res = None
@@ -230,4 +234,4 @@ def explain(insight):
     # Plain paragraphs only
     text = re.sub(r"[*#`_]+", "", text)
     paragraphs = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
-    return [p[:700] for p in paragraphs[:8]]
+    return [p[:1200] for p in paragraphs[:8]]
