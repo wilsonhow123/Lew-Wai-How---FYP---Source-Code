@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="style.css">
   <!-- SheetJS: reads .xlsx, .xls and .csv files in the browser -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
 
@@ -105,7 +107,7 @@
         <div class="panel">
           <div class="filter-row">
             <h2 class="panel-title">Group overview</h2>
-            <button type="button" class="btn btn-ghost" id="btnReport">Download report</button>
+            <button type="button" class="btn btn-ghost" id="btnReport">Download report (PDF)</button>
           </div>
           <div class="more-callout">
             <div>

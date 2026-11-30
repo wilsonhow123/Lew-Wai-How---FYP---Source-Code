@@ -573,17 +573,100 @@ function fillFilter() {
   $("fPriority").value = "all";
 }
 
-/* ---------- Downloadable report (one HTML file, opens in any browser, can be printed as PDF) ---------- */
-function reportHtml() {
+/* ---------- Downloadable report: a PDF made in the browser (jsPDF) ---------- */
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/* The PDF font only has basic Latin letters, so other characters are replaced */
+function pdfText(v) {
+  return String(v == null ? "" : v).replace(/[^\x20-\x7E -ÿ]/g, "?");
+}
+
+/* Donut chart drawn with filled sectors. parts: [{ label, value, color }] */
+function pdfDonut(doc, cx, cy, r, parts) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  if (!total) return;
+  let angle = -Math.PI / 2;   // start at the top
+  parts.forEach(p => {
+    if (!p.value) return;
+    const sweep = (p.value / total) * Math.PI * 2;
+    const steps = Math.max(2, Math.ceil(sweep / 0.05));
+    const pts = [[cx, cy]];
+    for (let i = 0; i <= steps; i++) {
+      const t = angle + (sweep * i) / steps;
+      pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+    const lines = [];
+    for (let i = 1; i < pts.length; i++) lines.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
+    const c = hexToRgb(p.color);
+    doc.setFillColor(c[0], c[1], c[2]);
+    doc.lines(lines, pts[0][0], pts[0][1], [1, 1], "F", true);
+    angle += sweep;
+  });
+  doc.setFillColor(255, 255, 255);
+  doc.circle(cx, cy, r * 0.58, "F");
+  doc.setTextColor(31, 41, 55);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text(String(total), cx, cy + 1, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(107, 114, 128);
+  doc.text("employees", cx, cy + 6, { align: "center" });
+}
+
+function buildReportPdf() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210, M = 14;
   const total = batchResults.length;
   const counts = { Low: 0, Medium: 0, High: 0 };
   const prio = { Low: 0, Moderate: 0, High: 0 };
   batchResults.forEach(r => { counts[r.category]++; prio[r.priority] = (prio[r.priority] || 0) + 1; });
   const swapped = batchResults.filter(r => r.swapped).length;
+  const navy = [30, 58, 95];
+  const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-  const legend = parts => '<ul class="lg">' + parts.map(p =>
-    '<li><i style="background:' + p.color + '"></i>' + esc(p.label) + ': <b>' + p.value + '</b> (' +
-    Math.round(total ? p.value / total * 100 : 0) + '%)</li>').join("") + '</ul>';
+  const heading = (text, y) => {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(navy[0], navy[1], navy[2]);
+    doc.text(text, M, y);
+  };
+  const note = (text, y) => {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+    const lines = doc.splitTextToSize(pdfText(text), W - 2 * M - 10);
+    doc.setFillColor(253, 241, 220); doc.rect(M, y, W - 2 * M, lines.length * 4.6 + 4, "F");
+    doc.setFillColor(213, 138, 18); doc.rect(M, y, 1.2, lines.length * 4.6 + 4, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(55, 65, 81);
+    doc.text(lines, M + 5, y + 5.5);
+    return y + lines.length * 4.6 + 8;
+  };
+
+  // Title and key numbers
+  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(navy[0], navy[1], navy[2]);
+  doc.text("Turnover Risk Report", M, 20);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
+  doc.text("Created on " + date + "  |  TurnoverInsight (UAT version)", M, 26);
+
+  const kpis = [["Employees", total], ["High turnover intention", counts.High], ["High retention priority", prio.High]];
+  const kw = (W - 2 * M - 8) / 3;
+  kpis.forEach((k, i) => {
+    const x = M + i * (kw + 4);
+    doc.setFillColor(232, 241, 251); doc.roundedRect(x, 32, kw, 20, 2, 2, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(navy[0], navy[1], navy[2]);
+    doc.text(String(k[1]), x + 5, 42);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(55, 65, 81);
+    doc.text(k[0], x + 5, 48);
+  });
+  let y = 58;
+  if (swapped) {
+    y = note(swapped + (swapped === 1 ? " employee has" : " employees have") +
+      " Likes and Dislikes that looked reversed. They were switched before scoring and are marked in the table.", y);
+  }
+
+  // Charts
+  heading("Group overview", y + 6);
   const catParts = [
     { label: "Low", value: counts.Low, color: COLORS.Low },
     { label: "Medium", value: counts.Medium, color: COLORS.Medium },
@@ -594,66 +677,94 @@ function reportHtml() {
     { label: "Moderate priority", value: prio.Moderate, color: COLORS.Moderate },
     { label: "High priority", value: prio.High, color: COLORS.High }
   ];
-
-  const topicBlock = (title, groups) => {
-    if (!groups || !groups.length) return '<h3>' + title + ' comments</h3><p class="m">No topics can be shown. At least 10 employees with a ' + title + ' comment are needed.</p>';
-    return '<h3>' + title + ' comments</h3><table><tr><th>Topic</th><th>Employees</th><th>Example</th></tr>' +
-      groups.map(g => '<tr><td>' + esc(g.name) + '</td><td>' + g.count + ' of ' + g.total + '</td><td>' + esc(g.example) + '</td></tr>').join("") + '</table>';
+  const drawChart = (title, parts, x0) => {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(31, 41, 55);
+    doc.text(title, x0, y + 16);
+    pdfDonut(doc, x0 + 18, y + 38, 16, parts);
+    parts.forEach((p, i) => {
+      const c = hexToRgb(p.color);
+      doc.setFillColor(c[0], c[1], c[2]); doc.rect(x0 + 40, y + 28 + i * 7, 3.5, 3.5, "F");
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(55, 65, 81);
+      doc.text(p.label + ": " + p.value + " (" + Math.round(total ? p.value / total * 100 : 0) + "%)", x0 + 46, y + 31 + i * 7);
+    });
   };
+  drawChart("Turnover intention categories", catParts, M);
+  drawChart("Retention priority", prioParts, M + (W - 2 * M) / 2);
+  y += 62;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(107, 114, 128);
+  doc.text(doc.splitTextToSize("Retention priority looks at the chance of High turnover intention and the job level. A higher job level gives a higher priority.", W - 2 * M), M, y);
+  y += 10;
+
+  // Topics
   const g = groupTopics || {};
+  heading("Common topics in this group", y);
+  y += 3;
+  [["Dislikes", g.Dislikes], ["Likes", g.Likes]].forEach(pair => {
+    const name = pair[0], groups = pair[1];
+    if (groups && groups.length) {
+      doc.autoTable({
+        startY: y + 3, margin: { left: M, right: M },
+        head: [[name + " topic", "Employees", "Example comment"]],
+        body: groups.map(t => [pdfText(t.name), t.count + " of " + t.total, pdfText(t.example)]),
+        styles: { fontSize: 8.5, cellPadding: 2 }, headStyles: { fillColor: navy },
+        columnStyles: { 0: { cellWidth: 45 }, 1: { cellWidth: 25 } }
+      });
+      y = doc.lastAutoTable.finalY + 2;
+    } else {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
+      doc.text(name + " comments: no topics can be shown. At least 10 employees with a " + name + " comment are needed.", M, y + 7);
+      y += 11;
+    }
+  });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(107, 114, 128);
+  doc.text("These topics come only from the comments in this upload.", M, y + 5);
 
+  // Employee table (highest priority first)
+  doc.addPage();
+  heading("Employees (highest priority first)", 20);
   const order = batchResults.map((_, i) => i).sort((a, b) => (batchResults[b].srpi || 0) - (batchResults[a].srpi || 0));
-  const rows = order.map(i => {
-    const e = batchEmployees[i], r = batchResults[i];
-    return '<tr><td>' + esc(e.id) + '</td><td>' + esc(e.title || "-") + '</td><td>' + esc(e.place || "-") + '</td>' +
-      '<td style="color:' + COLORS[r.category] + ';font-weight:700">' + esc(r.category) + '</td>' +
-      '<td>' + pct((r.probabilities || {}).High || 0) + '</td>' +
-      '<td style="color:' + COLORS[r.priority] + ';font-weight:700">' + esc(r.priority) + '</td>' +
-      '<td>' + esc(r.job_level_name || "-") + '</td>' +
-      '<td>' + (r.swapped ? "Likes and Dislikes switched" : "") + '</td></tr>';
-  }).join("");
+  doc.autoTable({
+    startY: 25, margin: { left: M, right: M },
+    head: [["Employee", "Job title", "Place", "Turnover intention", "Chance of High", "Priority", "Job level", "Note"]],
+    body: order.map(i => {
+      const e = batchEmployees[i], r = batchResults[i];
+      return [pdfText(e.id), pdfText(e.title || "-"), pdfText(e.place || "-"), r.category,
+        pct((r.probabilities || {}).High || 0), r.priority, pdfText(r.job_level_name || "-"),
+        r.swapped ? "Likes and Dislikes switched" : ""];
+    }),
+    styles: { fontSize: 8, cellPadding: 1.8 }, headStyles: { fillColor: navy },
+    columnStyles: { 0: { cellWidth: 26 }, 4: { cellWidth: 18 }, 6: { cellWidth: 20 } },
+    didParseCell: data => {
+      if (data.section !== "body") return;
+      const col = data.column.index;
+      if (col === 3 || col === 5) {
+        const key = data.cell.raw;
+        if (COLORS[key]) { data.cell.styles.textColor = hexToRgb(COLORS[key]); data.cell.styles.fontStyle = "bold"; }
+      }
+    }
+  });
 
-  const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>Turnover Risk Report</title><style>' +
-    'body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#1F2937;background:#F4F6F9;margin:0;line-height:1.5}' +
-    '.w{max-width:1000px;margin:0 auto;padding:28px 20px}h1{color:#1E3A5F;margin:0 0 4px}h2{color:#1E3A5F;margin:30px 0 10px;font-size:1.2rem}h3{margin:18px 0 8px;font-size:1rem}' +
-    '.m{color:#6B7280;font-size:.9rem}.card{background:#fff;border:1px solid #DDE3EA;border-radius:12px;padding:18px 20px;margin-top:14px}' +
-    '.kpi{display:flex;gap:14px;flex-wrap:wrap}.kpi div{flex:1;min-width:140px;background:#E8F1FB;border-radius:10px;padding:12px 16px}.kpi b{display:block;font-size:1.6rem;color:#1E3A5F}' +
-    '.pies{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pie{text-align:center}.pie svg{width:190px;height:190px}' +
-    '.lg{list-style:none;padding:0;margin:8px 0 0;text-align:left;display:inline-block;font-size:.9rem}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}' +
-    'table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #E5E9EF;vertical-align:top}th{background:#F4F6F9;color:#1E3A5F}' +
-    '.note{background:#FDF1DC;border-left:4px solid #D58A12;border-radius:8px;padding:10px 14px;margin-top:14px;font-size:.9rem}' +
-    'button{background:#1E3A5F;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:.9rem;cursor:pointer;float:right}' +
-    '@media print{body{background:#fff}button{display:none}.card{break-inside:avoid}}@media(max-width:700px){.pies{grid-template-columns:1fr}}' +
-    '</style></head><body><div class="w">' +
-    '<button onclick="window.print()">Print or save as PDF</button>' +
-    '<h1>Turnover Risk Report</h1><p class="m">Created on ' + date + ' &middot; TurnoverInsight (UAT version)</p>' +
-    '<div class="card"><div class="kpi"><div><b>' + total + '</b>Employees</div><div><b>' + counts.High + '</b>High turnover intention</div>' +
-    '<div><b>' + prio.High + '</b>High retention priority</div></div>' +
-    (swapped ? '<p class="note">' + swapped + (swapped === 1 ? " employee has" : " employees have") + ' Likes and Dislikes that looked reversed. They were switched before scoring and are marked in the table below.</p>' : '') +
-    '</div>' +
-    '<h2>Group overview</h2><div class="card pies">' +
-    '<div class="pie"><h3>Turnover intention categories</h3>' + donut(catParts) + '<br>' + legend(catParts) + '</div>' +
-    '<div class="pie"><h3>Retention priority</h3>' + donut(prioParts) + '<br>' + legend(prioParts) + '</div></div>' +
-    '<p class="m" style="margin-top:10px">Retention priority looks at the chance of High turnover intention and the job level. A higher job level gives a higher priority.</p>' +
-    '<h2>Common topics in this group</h2><div class="card">' + topicBlock("Dislikes", g.Dislikes) + topicBlock("Likes", g.Likes) +
-    '<p class="m">These topics come only from the comments in this upload.</p></div>' +
-    '<h2>Employees (highest priority first)</h2><div class="card"><table><tr><th>Employee</th><th>Job title</th><th>Place</th><th>Turnover intention</th>' +
-    '<th>Chance of High</th><th>Priority</th><th>Job level</th><th>Note</th></tr>' + rows + '</table></div>' +
-    '</div></body></html>';
+  // Page numbers
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(150, 150, 150);
+    doc.text("Page " + p + " of " + pages, W - M, 290, { align: "right" });
+  }
+  return doc;
 }
 
 function downloadReport() {
   if (!batchResults.length) return;
-  const blob = new Blob([reportHtml()], { type: "text/html;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "turnover-report-" + new Date().toISOString().slice(0, 10) + ".html";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  if (!window.jspdf || !window.jspdf.jsPDF || !window.jspdf.jsPDF.API.autoTable) {
+    showError("The PDF tool could not be loaded. Please check the internet connection and refresh the page.");
+    return;
+  }
+  try {
+    buildReportPdf().save("turnover-report-" + new Date().toISOString().slice(0, 10) + ".pdf");
+  } catch (err) {
+    showError("The report could not be created. Please try again.");
+  }
 }
 
 /* ---------- The card that opens with the More button ---------- */
