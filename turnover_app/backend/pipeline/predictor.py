@@ -139,7 +139,7 @@ class Predictor:
             # The priority sentence goes before the last sentence (the advice)
             summary.insert(-1, (
                 f"The retention priority is {priority}. It looks at the chance of High turnover intention ({round(probabilities['High'] * 100)}%) "
-                f"and the job level ({LEVEL_NAMES[level].lower()}{'' if level_matched else ', used because the job title does not show a clear level'})."
+                f"and the job level ({LEVEL_NAMES[level].lower()}{'' if level_matched else ', as the job title has no level word'})."
             ))
 
             # Fields sorted by size of effect, then the result sent to the website
@@ -164,7 +164,7 @@ class Predictor:
                 "priority": priority,
                 "srpi": round(srpi, 4),
                 "job_level": level,
-                "job_level_name": LEVEL_NAMES[level] if level_matched else "Middle level",
+                "job_level_name": LEVEL_NAMES[level],
                 "summary": summary,
             })
         return results, group_topics

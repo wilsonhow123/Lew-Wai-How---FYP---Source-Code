@@ -10,27 +10,50 @@ from .config import SRPI_CUTOFFS_PATH
 
 log = logging.getLogger("turnover.priority")
 
-# Job level rules (regex on the title). The first match wins, checked from level 5 down to 1.
+# Job level rules: seniority keywords in the title. Must be the same as the SRPI cell in main.ipynb.
+# Checked from top to bottom. The first rule that matches gives the level.
+# Only seniority keywords are used. The job family (engineer, analyst, HR, sales) does not matter.
 LEVEL_RULES = [
-    (5, r"director|head|vice president|\bvp\b|president|partner|general manager"),
-    (4, r"manager|architect|principal|\blead\b|team leader"),
-    (3, r"assistant manager|deputy|associate manager|senior|specialist|supervisor"),
-    (2, r"consultant|engineer|analyst|developer|executive|officer|"
-        r"accountant|administrator|coordinator|technician"),
-    (1, r"intern|trainee|apprentice|junior|associate|assistant|fresher"),
+    # Assistant of a senior person, not the senior person (secretary to vice president)
+    (2, r"secretary to|assistant to|\bea to\b|\bpa to\b"),
+
+    # Still in training
+    (1, r"trainee|\bintern\b|internship|apprentice|fresher"),
+
+    # One step below a top role
+    (4, r"\b(assistant|associate|deputy|joint)\s+(general manager|vice president|director)\b|"
+        r"deputy head|chief engineer|chief manager|"
+        r"\b(area|branch|territory|zonal|cluster|section|shift|unit|store|plant) head\b"),
+
+    # One step below a manager, and owner or partner words that are not top roles
+    (3, r"\b(assistant|associate|deputy|junior)\b.*\bmanager\b|"
+        r"product owner|business partner|channel partner|staffing partner"),
+
+    # Top level
+    (5, r"\bchief\b|\b(ceo|coo|cfo|cto|cio|cmo|chro|cxo)\b|president|director|\bhead\b|"
+        r"general manager|founder|owner|partner|chairman"),
+
+    # Manager or lead
+    (4, r"manager|\blead\b|\bleader\b|principal|architect"),
+
+    # Senior staff or supervisor
+    (3, r"senior|specialist|supervisor|incharge|expert|\bsme\b"),
+
+    # Below regular staff
+    (1, r"junior|associate|assistant"),
 ]
 
-# Level used when no rule matches (median level of the training data)
-DEFAULT_LEVEL = 3
+# A title without any level keyword is a regular staff member (consultant, engineer, analyst, executive)
+DEFAULT_LEVEL = 2
 
-# Used only when srpi_cutoffs.json is missing
-FALLBACK_CUTOFFS = {"q50": 0.07461630027537873, "q75": 0.15432009456348664}
+# Used only when srpi_cutoffs.json is missing. Replace with the new q50 and q75 printed by the notebook.
+FALLBACK_CUTOFFS = {"q50": 0.0656426760720891, "q75": 0.14217217755792594}
 
 # Level number to the name shown on the website
-LEVEL_NAMES = {1: "Entry level", 2: "Junior level", 3: "Senior level", 4: "Manager level", 5: "Director level"}
+LEVEL_NAMES = {1: "Entry level", 2: "Staff level", 3: "Senior level", 4: "Manager level", 5: "Top management level"}
 
 
-# Return the job level (1 to 5) of a title, or None when no rule matches
+# Return the job level (1 to 5) of a title, or None when the title has no level keyword
 def title_to_level(title):
     t = str(title).lower()
     for level, pattern in LEVEL_RULES:
@@ -53,12 +76,12 @@ class PriorityScorer:
             self.loaded = True
         except (OSError, KeyError, ValueError):
             log.warning(
-                "srpi_cutoffs.json was not found at %s. The rounded values from the notebook are used. "
+                "srpi_cutoffs.json was not found at %s. The fallback cut-offs are used. "
                 "Copy the file from reports/final_test to that place.", path
             )
 
     # Return (level, SRPI, priority, matched). Title is the full cleaned title.
-    # matched is False when the default level was used.
+    # matched is False when the title has no level keyword, so DEFAULT_LEVEL (staff level) was used.
     def score(self, p_high, title):
         level = title_to_level(title)
         matched = level is not None
