@@ -69,7 +69,6 @@ def readable(label):
 
 # Scores one text column: MiniLM embedding, then UMAP, then BERTopic transform
 class TopicScorer:
-
     def __init__(self, prefix, n_topics, labels, embedder):
         umap_path = BERTOPIC_DIR / f"{prefix}_umap5.pkl"
         model_path = BERTOPIC_DIR / prefix / f"n_{n_topics}"

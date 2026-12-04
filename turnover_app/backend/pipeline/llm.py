@@ -1,9 +1,8 @@
 # Explanation text written by the Gemini API.
-
+#
 # The website sends the model results (category, probabilities, SHAP values, topics).
 # This module builds the prompt from those results and returns the text from Gemini.
 # The raw Likes and Dislikes text is not sent to Gemini.
-
 import logging
 import os
 import re
@@ -19,8 +18,8 @@ from .summary import phrase
 log = logging.getLogger("turnover.llm")
 
 # SETTINGS
+# Read backend/.env (KEY=value per line). Variables already set in the system are kept.
 def _load_env_file():
-    # Read backend/.env (KEY=value per line). Variables already set in the system are kept.
     path = Path(__file__).resolve().parent.parent / ".env"
     if not path.exists():
         return
@@ -107,8 +106,8 @@ def _number(value, low, high, name):
     return number
 
 
+# Check and clean the request body. Only known fields and short text are kept.
 def clean_insight(payload):
-    # Check and clean the request body. Only known fields and short text are kept.
     if not isinstance(payload, dict) or not isinstance(payload.get("result"), dict):
         raise ValueError('The request must contain an object called "result".')
     result = payload["result"]
@@ -143,7 +142,7 @@ def clean_insight(payload):
         "title": _safe_text(payload.get("title", ""), 60),
         "category": category,
         "priority": result.get("priority") if result.get("priority") in ("Low", "Moderate", "High") else None,
-        "job_level": _safe_text(result.get("job_level_name", ""), 30),
+        "job_level": _safe_text(result.get("job_level_name", "") + (" (assumed, as the job title gives no level)" if result.get("job_level_assumed") else ""), 80),
         "probabilities": probabilities,
         "shap": shap,
         "topics": [t for t in topics if t],
@@ -191,8 +190,8 @@ def build_message(insight):
 
 
 # Call Gemini
+# Return the explanation as a list of short paragraphs.
 def explain(insight):
-    #  Return the explanation as a list of short paragraphs.
     body = {
         "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": build_message(insight)}]}],

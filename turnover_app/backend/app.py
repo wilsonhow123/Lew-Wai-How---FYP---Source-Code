@@ -29,7 +29,6 @@ log = logging.getLogger("turnover.app")
 
 # Loads the models once (lazy, thread safe). A failed load is kept as a message so the API can report it.
 class PredictorHolder:
-
     def __init__(self, predictor=None):
         self.predictor = predictor
         self.error = None

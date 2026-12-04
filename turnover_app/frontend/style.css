@@ -1,4 +1,4 @@
-/* ===== Theme: Calm Corporate Blue ===== */
+/* Theme: Calm Corporate Blue */
 :root {
   --navy: #1E3A5F;
   --navy-dark: #152b47;
@@ -36,7 +36,7 @@ a:hover { text-decoration: underline; }
 .center { text-align: center; margin-top: 32px; }
 .muted { color: var(--muted); }
 
-/* ===== Navbar ===== */
+/* Navbar */
 .navbar {
   background: var(--card);
   border-bottom: 1px solid var(--border);
@@ -53,7 +53,7 @@ a:hover { text-decoration: underline; }
 .navbar nav a { color: var(--text); font-size: 0.95rem; }
 .navbar nav a.btn { color: #fff; }
 
-/* ===== Buttons ===== */
+/* Buttons */
 .btn {
   display: inline-block; border: 2px solid var(--navy); background: var(--navy); color: #fff;
   padding: 10px 24px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer;
@@ -67,7 +67,7 @@ a:hover { text-decoration: underline; }
 .btn-ghost { background: transparent; color: var(--navy); }
 .btn-ghost:hover { background: var(--sky); box-shadow: none; }
 
-/* ===== Landing: hero ===== */
+/* Landing: hero */
 .hero { background: linear-gradient(135deg, var(--sky) 0%, #ffffff 70%); padding: 80px 0; }
 .hero-inner { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: center; }
 .pill {
@@ -86,7 +86,7 @@ a:hover { text-decoration: underline; }
 .mock-bar.good i { background: var(--low); }
 .mock-note { font-size: 0.82rem !important; color: var(--muted) !important; margin: 14px 0 0 !important; }
 
-/* ===== Landing: sections ===== */
+/* Landing: sections */
 .section { padding: 70px 0; }
 .section-alt { background: #fff; }
 .section-title { text-align: center; font-size: 1.9rem; color: var(--navy); }
@@ -111,7 +111,7 @@ a:hover { text-decoration: underline; }
 
 .footer { background: var(--navy); color: #d6e2f0; padding: 26px 0; text-align: center; font-size: 0.9rem; margin-top: 40px; }
 
-/* ===== Prediction page ===== */
+/* Prediction page */
 .page { padding: 36px 0 10px; }
 .page-title { color: var(--navy); font-size: 2rem; }
 .page-sub { color: var(--muted); margin-bottom: 20px; }
@@ -154,7 +154,7 @@ textarea { resize: vertical; }
 .spinner { width: 38px; height: 38px; border: 4px solid var(--sky); border-top-color: var(--navy); border-radius: 50%; margin: 0 auto 10px; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ===== Results ===== */
+/* Results */
 .result-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; background: #fff; }
 .result-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .result-head h3 { color: var(--navy); font-size: 1.1rem; }
@@ -203,7 +203,7 @@ textarea { resize: vertical; }
 .fade-in { animation: fade 0.35s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* ===== Responsive ===== */
+/* Responsive */
 @media (max-width: 820px) {
   .hero-inner, .grid-3, .steps, .result-grid, .overview, .form-grid { grid-template-columns: 1fr; }
   .hero h1 { font-size: 2rem; }
@@ -212,7 +212,7 @@ textarea { resize: vertical; }
   .bar-row { grid-template-columns: 150px 1fr 60px; }
 }
 
-/* ===== Field description under the SHAP chart and Gemini summary ===== */
+/* Field description under the SHAP chart and Gemini summary */
 .field-help { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.86rem; color: #4B5563; }
 .field-help summary { cursor: pointer; font-weight: 600; color: var(--navy); }
 .field-help-note { margin: 8px 0; }
@@ -287,7 +287,7 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 800px) { .input-cols { grid-template-columns: 1fr; } }
 
 
-/* ===== Field hints, charts and notices ===== */
+/* Field hints, charts and notices */
 .field-hint { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
 .col-help { margin: 8px 0 8px 20px; }
 .col-help li { margin-bottom: 3px; }
@@ -300,7 +300,7 @@ body.modal-open { overflow: hidden; }
 .swap-box b { display: block; margin-bottom: 2px; }
 .tag-swap { display: inline-block; background: var(--mid-bg); color: var(--mid); border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; margin-left: 6px; }
 
-/* ===== Clear call-to-action buttons and loading ===== */
+/* Clear call-to-action buttons and loading */
 .more-callout { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   background: var(--sky); border: 2px solid var(--blue); border-radius: 12px; padding: 16px 20px; margin: 14px 0 6px; }
 .more-callout b { display: block; color: var(--navy); font-size: 1.05rem; }
@@ -319,7 +319,7 @@ body.modal-open { overflow: hidden; }
 /* Sample result on the home page uses the same chart as the result page */
 .hero-card .shap-row { grid-template-columns: 74px 1fr 46px; }
 
-/* ===== Mobile view ===== */
+/* Mobile view */
 @media (max-width: 640px) {
   .container { width: 92%; }
   .nav-inner { height: 56px; }
@@ -375,7 +375,7 @@ body.modal-open { overflow: hidden; }
 .src-tag.ai { background: var(--sky); color: var(--navy); }
 .src-tag.std { background: #EEF1F5; color: var(--muted); }
 
-/* ===== Summary sections ===== */
+/* Summary sections */
 .sum-grid { display: grid; gap: 12px; margin-top: 4px; }
 .sum-sec { border-left: 5px solid var(--blue); background: #F7F9FC; border-radius: 8px; padding: 12px 16px; }
 .sum-sec h5 { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; color: var(--navy); margin-bottom: 6px; }
@@ -396,7 +396,7 @@ body.modal-open { overflow: hidden; }
 .w-up { color: var(--high); font-weight: 600; }
 .w-down { color: var(--low); font-weight: 600; }
 
-/* ===== Common topics chart ===== */
+/* Common topics chart */
 .topic-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 0.82rem; margin-bottom: 6px; }
 .topic-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .topic-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }

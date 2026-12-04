@@ -46,7 +46,6 @@ TOP_N = 100          # group_top_titles keeps the 100 most common values and map
 
 # Values learned from the training data that the cleaning step needs
 class PreprocessState:
-
     def __init__(self, title_vocab=None, place_known=None, place_vocab=None,
                  top_titles=None, top_places=None, loaded=False):
         self.title_vocab = list(title_vocab or [])

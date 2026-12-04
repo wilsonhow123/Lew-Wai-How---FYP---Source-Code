@@ -10,7 +10,7 @@ from .config import SRPI_CUTOFFS_PATH
 
 log = logging.getLogger("turnover.priority")
 
-# Job level rules: seniority keywords in the title. Must be the same as the SRPI cell in main.ipynb.
+# Job level rules: seniority keywords in the title.
 # Checked from top to bottom. The first rule that matches gives the level.
 # Only seniority keywords are used. The job family (engineer, analyst, HR, sales) does not matter.
 LEVEL_RULES = [
@@ -46,7 +46,7 @@ LEVEL_RULES = [
 # A title without any level keyword is a regular staff member (consultant, engineer, analyst, executive)
 DEFAULT_LEVEL = 2
 
-# Used only when srpi_cutoffs.json is missing. Replace with the new q50 and q75 printed by the notebook.
+# Used only when srpi_cutoffs.json is missing.
 FALLBACK_CUTOFFS = {"q50": 0.0656426760720891, "q75": 0.14217217755792594}
 
 # Level number to the name shown on the website

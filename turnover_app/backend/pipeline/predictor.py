@@ -5,6 +5,7 @@ import threading
 import joblib
 import numpy as np
 import pandas as pd
+from catboost import Pool
 
 from .cleaning import PreprocessState, clean_frame
 from .config import (
@@ -25,7 +26,7 @@ log = logging.getLogger("turnover.predictor")
 
 
 def predict_with_threshold(proba, t):
-    # Same rule as cell 109 of the notebook: High when P(High) >= t, else the larger of Medium and Low
+    # High when P(High) >= t, else the larger of Medium and Low
     other = 1 + np.argmax(proba[:, 1:], axis=1)
     return np.where(proba[:, 0] >= t, 0, other)
 
@@ -49,7 +50,6 @@ class Predictor:
         self.priority = PriorityScorer()
         self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------
     def _features(self, employees):
         raw = pd.DataFrame({
             "Likes": [e["likes"] for e in employees],
@@ -66,10 +66,8 @@ class Predictor:
             X[col] = X[col].astype(str)
         return X, df["Swapped"].to_numpy(), main_topics, {"Dislikes": df["Dislikes"].tolist(), "Likes": df["Likes"].tolist()}, df["Title_full"].tolist()
 
+    # SHAP values for the High class, from CatBoost itself.
     def _shap_high(self, X):
-        #  SHAP values for the High class, from CatBoost itself (same method as compute_shap in the notebook).
-        from catboost import Pool
-
         pre = self.model[:-1]
         cb_model = self.model.named_steps["model"]
 
@@ -79,12 +77,11 @@ class Predictor:
         sv = cb_model.get_feature_importance(pool, type="ShapValues")   # (rows, classes, features + 1)
         return list(X_t.columns), sv[:, HIGH_IDX, :-1]
 
-    # ------------------------------------------------------------------
     def predict(self, employees):
         return self.predict_group(employees)[0]
 
+    # Return the result of every employee and the common topics of the group (None for a single employee).
     def predict_group(self, employees):
-        #  Return the result of every employee and the common topics of the group (None for a single employee).
         with self._lock:
             X, swapped, main_topics, group_texts, titles_full = self._features(employees)
             proba = self.model.predict_proba(X)
@@ -120,7 +117,14 @@ class Predictor:
             topic_list = [f"{prefix}: {name}" for prefix, name in row_topics.items() if name]
 
             level, srpi, priority, level_matched = self.priority.score(probabilities["High"], titles_full[i])
-            level_text = LEVEL_NAMES[level].lower() + ("" if level_matched else ", as the job title has no level word")
+            # Why the level may be an assumption: no title at all, or a title without a level word
+            if not str(emp.get("title") or "").strip():
+                level_assumed, assumed_text = "no_title", ", assumed because no job title was given"
+            elif not level_matched:
+                level_assumed, assumed_text = "no_keyword", ", assumed because the job title has no level word"
+            else:
+                level_assumed, assumed_text = "", ""
+            level_text = LEVEL_NAMES[level].lower() + assumed_text
             summary = build_summary(
                 emp["title"], category, probabilities, CHOSEN_T, contributions, row_topics, bool(swapped[i]), priority, level_text
             )
@@ -147,6 +151,7 @@ class Predictor:
                 "srpi": round(srpi, 4),
                 "job_level": level,
                 "job_level_name": LEVEL_NAMES[level],
+                "job_level_assumed": level_assumed,
                 "summary": summary,
             })
         return results, group_topics

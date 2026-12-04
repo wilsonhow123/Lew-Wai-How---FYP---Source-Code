@@ -1,33 +1,26 @@
-/* =====================================================
-   TurnoverInsight - UAT front end
-   Plain JavaScript. No framework.
-   ===================================================== */
+/* TurnoverInsight - UAT front end
+   Plain JavaScript. No framework. */
 
-/* -----------------------------------------------------
-   1. SERVER ADDRESS
+/* 1. SERVER ADDRESS
    The Flask server also serves this website, so the address below works as it is.
    If index.html is opened as a file, the page calls the server on this computer (port 5000).
-
    The page sends:  { "employees": [ { "id", "title", "place", "likes", "dislikes" } ] }
    The server answers: { "results": [ {
-        "id": "...",
-        "category": "Low" | "Medium" | "High",
-        "score": 0.41,                   // probability of the predicted category (0 to 1)
-        "priority": "Low" | "Moderate" | "High",   // retention priority (SRPI)
-        "job_level_name": "Senior level",
-        "shap": [ { "word": "Dislikes tone", "value": 0.21, "input": -0.6 }, ... ],   // positive = raises the High risk
-        "topics": ["Dislikes: Culture and management", ...],
-        "summary": ["sentence", "sentence", ...]
-   } ] }
-   ----------------------------------------------------- */
+   "id": "...",
+   "category": "Low" | "Medium" | "High",
+   "score": 0.41,                   // probability of the predicted category (0 to 1)
+   "priority": "Low" | "Moderate" | "High",   // retention priority (SRPI)
+   "job_level_name": "Senior level",
+   "shap": [ { "word": "Dislikes tone", "value": 0.21, "input": -0.6 }, ... ],   // positive = raises the High risk
+   "topics": ["Dislikes: Culture and management", ...],
+   "summary": ["sentence", "sentence", ...]
+   } ] } */
 const API_BASE = (location.protocol === "file:") ? "http://localhost:5000" : "";
 const API_URL = API_BASE + "/api/predict";
 const EXPLAIN_URL = API_BASE + "/api/explain";     // Gemini writes the summary (the key stays on the server)
 const GLOSSARY_URL = API_BASE + "/api/glossary";   // description of every field in the SHAP chart
 
-/* -----------------------------------------------------
-   2. CALL THE MODEL
-   ----------------------------------------------------- */
+/* 2. CALL THE MODEL */
 let groupTopics = null;   // common topics of the uploaded group (KMeans, from the backend)
 
 async function evaluate(employees) {
@@ -53,9 +46,7 @@ async function evaluate(employees) {
   return data.results;
 }
 
-/* -----------------------------------------------------
-   3. HELPERS
-   ----------------------------------------------------- */
+/* 3. HELPERS */
 function $(id) { return document.getElementById(id); }
 
 function esc(text) {
@@ -103,7 +94,7 @@ function shapChart(shap) {
   return html;
 }
 
-/* ---------- Description of the fields under the SHAP chart ---------- */
+/* Description of the fields under the SHAP chart */
 let glossary = {};
 let glossaryReady = Promise.resolve();
 
@@ -125,7 +116,7 @@ function fieldHelp(shap, open) {
     '<ul>' + items.join("") + '</ul></details>';
 }
 
-/* ---------- Summary: Gemini writes it, the standard summary is the fallback ---------- */
+/* Summary: Gemini writes it, the standard summary is the fallback */
 const AI_CONCURRENCY = 3;   // how many Gemini requests run at the same time
 const aiState = new WeakMap();   // result -> { state: "pending" | "done" | "failed" | "off", lines }
 let aiQueue = [];
@@ -253,6 +244,7 @@ async function fetchAi(job) {
           category: r.category,
           priority: r.priority,
           job_level_name: r.job_level_name,
+          job_level_assumed: r.job_level_assumed,
           probabilities: r.probabilities,
           shap: (r.shap || []).map(s => ({ feature: s.feature, input: s.input, value: s.value })),
           topics: r.topics,
@@ -359,6 +351,13 @@ function toneNotes(shap) {
   return notes.length ? '<div class="tone-notes">' + notes.map(n => "<p>" + n + "</p>").join("") + "</div>" : "";
 }
 
+/* Tells the reader when the job level was not read from the title but assumed */
+function levelAssumedText(r) {
+  if (r.job_level_assumed === "no_title") return ', assumed because no job title was given';
+  if (r.job_level_assumed === "no_keyword") return ', assumed because the job title has no level word';
+  return "";
+}
+
 /* One full result block (input + category + chart + field description + summary) */
 function resultBlock(emp, r, openHelp) {
   return inputBox(emp) + swapBox(r) +
@@ -368,7 +367,7 @@ function resultBlock(emp, r, openHelp) {
         '<div class="category-big">' + badge(r.category) + '</div>' + groupChances(r) +
         '<div class="priority-box"><h4>Retention priority</h4>' + prioBadge(r.priority || "Low") +
         '<p class="muted">Based on the chance of High turnover intention (' + pct((r.probabilities || {}).High || 0) + ') and the job level (' +
-        esc((r.job_level_name || "").toLowerCase()) + '). A higher priority means this employee should be discussed first.</p></div>' +
+        esc((r.job_level_name || "").toLowerCase()) + ')' + levelAssumedText(r) + '. A higher priority means this employee should be discussed first.</p></div>' +
       '</div>' +
       '<div class="sub-box"><h4>Why this result</h4>' + shapChart(r.shap) + toneNotes(r.shap) + fieldHelp(r.shap, openHelp) + '</div>' +
     '</div>' +
@@ -401,9 +400,7 @@ function setLoading(on, count) {
   }
 }
 
-/* -----------------------------------------------------
-   4. PAGE SETUP (runs only on the prediction page)
-   ----------------------------------------------------- */
+/* 4. PAGE SETUP (runs only on the prediction page) */
 let batchEmployees = [];
 let batchResults = [];
 
@@ -456,7 +453,7 @@ function fillExample() {
   $("inDislikes").value = "Too much overtime and heavy workload. Salary is low and promotions are slow.";
 }
 
-/* ---------- Single ---------- */
+/* Single */
 async function runSingle() {
   clearError();
   const emp = {
@@ -491,7 +488,7 @@ async function runSingle() {
   setLoading(false);
 }
 
-/* ---------- Multiple ---------- */
+/* Multiple */
 function handleFile(file) {
   clearError();
   $("btnEvalMulti").disabled = true;
@@ -617,7 +614,7 @@ function renderOverview() {
     '<p class="muted topic-note">These topics come only from the comments in this upload. A different file can give different topics.</p>';
 }
 
-/* ---------- Common topics: size of each topic and the risk groups of its employees ---------- */
+/* Common topics: size of each topic and the risk groups of its employees */
 const TOPIC_MIN_FOR_SHARE = 3;   // a topic needs at least this many employees before its High share is compared
 
 /* Adds the number of Low / Medium / High employees to each topic */
@@ -685,7 +682,7 @@ function fillFilter() {
   $("fPriority").value = "all";
 }
 
-/* ---------- Downloadable report: a PDF made in the browser (jsPDF) ---------- */
+/* Downloadable report: a PDF made in the browser (jsPDF) */
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -883,7 +880,7 @@ function buildReportPdf() {
     body: order.map(i => {
       const e = batchEmployees[i], r = batchResults[i];
       return [pdfText(e.id), pdfText(e.title || "-"), pdfText(e.place || "-"), r.category,
-        pct((r.probabilities || {}).High || 0), r.priority, pdfText(r.job_level_name || "-"),
+        pct((r.probabilities || {}).High || 0), r.priority, pdfText((r.job_level_name || "-") + (r.job_level_assumed ? " (assumed)" : "")),
         r.swapped ? "Likes and Dislikes switched" : ""];
     }),
     styles: { fontSize: 8, cellPadding: 1.8 }, headStyles: { fillColor: navy },
@@ -921,7 +918,7 @@ function downloadReport() {
   }
 }
 
-/* ---------- The card that opens with the More button ---------- */
+/* The card that opens with the More button */
 function openModal() {
   $("modal").classList.remove("hidden");
   document.body.classList.add("modal-open");
