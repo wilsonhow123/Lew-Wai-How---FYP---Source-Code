@@ -3,7 +3,7 @@
 
 /* 1. SERVER ADDRESS
    The Flask server also serves this website, so the address below works as it is.
-   If index.html is opened as a file, the page calls the server on this computer (port 5000).
+   If index.html is opened as a file, the page calls the server on this computer (port 7680).
    The page sends:  { "employees": [ { "id", "title", "place", "likes", "dislikes" } ] }
    The server answers: { "results": [ {
    "id": "...",
@@ -15,7 +15,7 @@
    "topics": ["Dislikes: Culture and management", ...],
    "summary": ["sentence", "sentence", ...]
    } ] } */
-const API_BASE = (location.protocol === "file:") ? "http://localhost:5000" : "";
+const API_BASE = (location.protocol === "file:") ? "http://localhost:7860" : "";
 const API_URL = API_BASE + "/api/predict";
 const EXPLAIN_URL = API_BASE + "/api/explain";     // Gemini writes the summary (the key stays on the server)
 const GLOSSARY_URL = API_BASE + "/api/glossary";   // description of every field in the SHAP chart
@@ -440,6 +440,8 @@ function switchMode(mode) {
   const single = mode === "single";
   $("tabSingle").classList.toggle("active", single);
   $("tabMultiple").classList.toggle("active", !single);
+  $("tabSingle").setAttribute("aria-selected", String(single));
+  $("tabMultiple").setAttribute("aria-selected", String(!single));
   $("singleForm").classList.toggle("hidden", !single);
   $("multiForm").classList.toggle("hidden", single);
   $("results").classList.add("hidden");

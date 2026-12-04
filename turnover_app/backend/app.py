@@ -108,6 +108,12 @@ def create_app(predictor=None, preload=False):
             "gemini_model": llm.GEMINI_MODEL,
         })
 
+    @app.get("/api/config")
+    def site_config():
+        # "uat" shows the acknowledgement window and the UAT form buttons. "production" hides them
+        mode = os.environ.get("APP_MODE", "uat").strip().lower()
+        return jsonify({"mode": "production" if mode == "production" else "uat"})
+
     @app.get("/api/glossary")
     def glossary():
         # Description of every field in the SHAP chart (shown under the chart)
@@ -177,4 +183,4 @@ def create_app(predictor=None, preload=False):
 app = create_app(preload=os.environ.get("PRELOAD_MODELS", "1") == "1")
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False, threaded=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 7860)), debug=False, threaded=True)

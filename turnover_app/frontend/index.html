@@ -15,6 +15,7 @@
         <a href="#features">Features</a>
         <a href="#how">How it works</a>
         <a href="#about">About the project</a>
+        <a href="UAT_Form.pdf" download class="btn btn-small nav-uat uat-only"><span class="nav-uat-long">Download </span>UAT form</a>
         <a href="predict.html" class="btn btn-small">Experience It</a>
       </nav>
     </div>
@@ -24,7 +25,7 @@
   <section class="hero">
     <div class="container hero-inner">
       <div class="hero-text">
-        <span class="pill">Final Year Project &middot; UAT Version</span>
+        <span class="pill">Final Year Project<span class="uat-only"> &middot; UAT Version</span></span>
         <h1>Understand why employees may leave, before they do.</h1>
         <p>
           TurnoverInsight reads what employees like and dislike about their job.
@@ -95,7 +96,7 @@
   <section id="about" class="section">
     <div class="container">
       <h2 class="section-title">About the project</h2>
-      <p class="section-sub">Final Year Project &middot; User Acceptance Testing (UAT)</p>
+      <p class="section-sub">Final Year Project<span class="uat-only"> &middot; User Acceptance Testing (UAT)</span></p>
 
       <div class="about-grid">
         <div class="card about-profile">
@@ -128,14 +129,14 @@
             It then shows the reasons behind each result and a short summary in plain language.
             A retention priority also shows which employees to talk to first.
           </p>
-          <p>
+          <p class="uat-only">
             This website is the test version of the system.
             Your feedback in this test helps to check if the results and the explanations are clear and useful for HR staff and managers.
           </p>
         </div>
       </div>
 
-      <div class="grid-3 about-notes">
+      <div class="grid-3 about-notes uat-only">
         <div class="note-box"><b>Anonymous</b><span>No login is needed and no personal account is created.</span></div>
         <div class="note-box"><b>Voluntary</b><span>You can stop at any time and you can leave this page at any time.</span></div>
         <div class="note-box"><b>Sample data only</b><span>Please do not enter real names or other real personal data.</span></div>
@@ -147,9 +148,10 @@
     <div class="container">
       <p>TurnoverInsight &middot; Final Year Project by Lew Wai How &middot; Asia Pacific University of Technology and Innovation</p>
       <p>Contact: <a href="mailto:tp071331@mail.apu.edu.my">tp071331@mail.apu.edu.my</a></p>
-      <p class="muted">This is a UAT version. Please do not enter real personal data.</p>
+      <p class="muted uat-only">This is a UAT version. Please do not enter real personal data.</p>
     </div>
   </footer>
 
+  <script src="mode.js"></script>
 </body>
 </html>

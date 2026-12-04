@@ -16,7 +16,7 @@
     <div class="container nav-inner">
       <a href="index.html" class="brand"><span class="brand-mark">T</span> TurnoverInsight</a>
       <nav>
-        <a href="UAT_Form.pdf" download class="btn btn-small nav-uat"><span class="nav-uat-long">Download </span>UAT form</a>
+        <a href="UAT_Form.pdf" download class="btn btn-small nav-uat uat-only"><span class="nav-uat-long">Download </span>UAT form</a>
         <a href="index.html" class="btn btn-small nav-home">Home</a>
       </nav>
     </div>
@@ -28,9 +28,16 @@
 
     <!-- Input card -->
     <section class="panel">
+      <p class="tabs-label">Step 1: choose how to enter the employees</p>
       <div class="tabs" role="tablist">
-        <button class="tab active" id="tabSingle" role="tab" type="button">Single Input</button>
-        <button class="tab" id="tabMultiple" role="tab" type="button">Multiple Input</button>
+        <button class="tab active" id="tabSingle" role="tab" type="button" aria-selected="true">
+          <span class="tab-title">One Employee</span>
+          <span class="tab-sub">Type the comments</span>
+        </button>
+        <button class="tab" id="tabMultiple" role="tab" type="button" aria-selected="false">
+          <span class="tab-title">Many Employees</span>
+          <span class="tab-sub">Upload an Excel or CSV file</span>
+        </button>
       </div>
 
       <!-- Single -->
@@ -52,7 +59,7 @@
         </div>
         <div class="field full">
           <label for="inDislikes">Dislikes</label>
-          <span class="field-hint">Write what the employee dislikes or wants to be better, in their own words. For example the workload, the pay, the manager or the promotion chances. Write "nothing" if there is no dislike.</span>
+          <span class="field-hint">Write what the employee dislikes or wants to be better, in their own words. For example the workload, the pay, the manager or the promotion chances.</span>
           <textarea id="inDislikes" rows="4" placeholder="e.g. Too much overtime and slow promotions."></textarea>
         </div>
         <div class="field full actions">
@@ -76,7 +83,7 @@
             <li><b>Title</b> &ndash; the job title, such as Software Engineer.</li>
             <li><b>Place</b> &ndash; the city where the employee works, such as Kuala Lumpur.</li>
             <li><b>Likes</b> &ndash; what the employee likes about the company, in their own words.</li>
-            <li><b>Dislikes</b> &ndash; what the employee dislikes, in their own words. Write "nothing" if there is none.</li>
+            <li><b>Dislikes</b> &ndash; what the employee dislikes, in their own words.</li>
             <li><b>Name</b> or <b>ID</b> (optional) &ndash; helps you find each employee in the results.</li>
           </ul>
           <p>A row needs at least a Likes or a Dislikes comment. At least 10 comments are needed to show common topics.</p>
@@ -140,7 +147,7 @@
   </main>
 
   <!-- Acknowledgement: shown until the tester agrees to take part -->
-  <div class="consent-overlay hidden" id="consent" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <div class="consent-overlay hidden uat-only" id="consent" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
     <div class="consent-card">
       <h2 id="consentTitle">Before you begin</h2>
       <p>Thank you for your interest in testing TurnoverInsight. This website predicts turnover intention from the Likes and Dislikes comments of employees. The test is part of the Final Year Project of Lew Wai How at Asia Pacific University of Technology and Innovation.</p>
@@ -162,7 +169,9 @@
 
   <footer class="footer">
     <div class="container">
-      <p>TurnoverInsight &middot; UAT version. Please do not enter real personal data.</p>
+      <p>TurnoverInsight &middot; Final Year Project by Lew Wai How &middot; Asia Pacific University of Technology and Innovation</p>
+      <p>Contact: <a href="mailto:tp071331@mail.apu.edu.my">tp071331@mail.apu.edu.my</a></p>
+      <p class="muted uat-only">This is a UAT version. Please do not enter real personal data.</p>
     </div>
   </footer>
 
@@ -212,6 +221,7 @@
   </div>
 
   <script src="script.js"></script>
+  <script src="mode.js"></script>
   <script src="consent.js"></script>
 </body>
 </html>

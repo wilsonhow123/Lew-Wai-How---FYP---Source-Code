@@ -40,5 +40,6 @@
     document.getElementById("consentOk").click();
   });
 
-  if (!agreed()) open();
+  // The window opens only in the UAT version (mode.js sets the mode)
+  window.appModeReady.then(mode => { if (mode === "uat" && !agreed()) open(); });
 })();

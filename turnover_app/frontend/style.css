@@ -122,9 +122,6 @@ a:hover { text-decoration: underline; }
 .panel-title { color: var(--navy); font-size: 1.25rem; margin-bottom: 14px; }
 .small-title { font-size: 0.95rem; color: var(--navy); margin-bottom: 10px; }
 
-.tabs { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 22px; }
-.tab { border: none; background: transparent; padding: 9px 22px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.2s; }
-.tab.active { background: #fff; color: var(--navy); box-shadow: var(--shadow); }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
@@ -440,3 +437,21 @@ body.modal-open { overflow: hidden; }
   .brand-mark { font-size: 1rem; }
   .navbar nav a.btn-small { font-size: 0.85rem; padding: 6px 9px; white-space: nowrap; }
 }
+
+/* UAT-only elements stay hidden in the production version */
+html:not(.mode-uat) .uat-only { display: none !important; }
+
+/* Page jumps stop below the sticky navigation bar */
+html { scroll-padding-top: 84px; }
+@media (max-width: 640px) { html { scroll-padding-top: 76px; } }
+
+/* Switch between one employee and many employees */
+.tabs-label { margin: 0 0 8px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 10px; border: 2px solid var(--navy); border-radius: 10px; background: #fff; color: var(--navy); cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.tab:hover { background: var(--sky); }
+.tab .tab-title { font-size: 1.05rem; font-weight: 700; }
+.tab .tab-sub { font-size: 0.85rem; font-weight: 400; opacity: 0.85; }
+.tab.active { background: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3); }
+.tab.active .tab-title::before { content: "\2713  "; }
+.tab:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
