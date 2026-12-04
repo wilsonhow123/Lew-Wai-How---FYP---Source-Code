@@ -74,11 +74,7 @@ Check `http://localhost:7860/api/health` to see that the models and Gemini are r
    docker tag turnover-insight DOCKER_ID/turnover-insight:latest
    docker push DOCKER_ID/turnover-insight:latest
    ```
-4. On the server, run `docker login`, then:
-   ```
-   docker run -d -p 80:7860 --restart unless-stopped -e GEMINI_API_KEY=GEMINI_KEY -e GEMINI_MODEL=MODEL_NAME -e PRELOAD_MODELS=1 DOCKER_ID/turnover-insight:latest
-   ```
-   The website opens at the address of the server.
+4. On the server, run `docker login`. The steps to pull and start the image are in **Deploy on AWS EC2**.
 
 ## Deploy on AWS EC2
 
@@ -180,14 +176,15 @@ The log shows that the server is listening when the models are loaded. The healt
 The website uses the free domain from DigitalPlat FreeDomain. Cloudflare manages its DNS records.
 
 1. Give the server a fixed IP address. In the EC2 console open **Network & Security > Elastic IPs**. Choose **Allocate Elastic IP address**. Then choose **Actions > Associate Elastic IP address** and select the instance. The address stays the same after the server stops and starts. An Elastic IP that is not attached to a running instance is still charged.
-2. Register the domain on the DigitalPlat dashboard. Choose **External nameservers** and enter the two nameservers that Cloudflare gives for the domain.
-3. In Cloudflare open **DNS > Records** and add one record:
+2. In Cloudflare choose **Add a domain**, enter the domain name and select the free plan. Cloudflare shows two nameservers.
+3. Register the domain on the DigitalPlat dashboard. Choose **External nameservers** and enter the two nameservers from Cloudflare.
+4. In Cloudflare open **DNS > Records** and add one record:
 
 | Type | Name | Content | Proxy status |
 |---|---|---|---|
 | A | @ | Elastic IP address | DNS only (grey cloud) |
 
-4. Wait until Cloudflare shows the domain as **Active**. Then check on your computer:
+5. Wait until Cloudflare shows the domain as **Active**. Then check on your computer:
    ```
    nslookup the_domain_name
    ```
@@ -235,7 +232,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Check that Nginx reaches the container:
 ```
-curl -s localhost/api/health
+curl -sL https://the_domain_name/api/health
 ```
 The result is the same as in step 8.
 
