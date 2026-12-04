@@ -16,7 +16,8 @@
     <div class="container nav-inner">
       <a href="index.html" class="brand"><span class="brand-mark">T</span> TurnoverInsight</a>
       <nav>
-        <a href="index.html">Home</a>
+        <a href="UAT_Form.pdf" download class="btn btn-small nav-uat"><span class="nav-uat-long">Download </span>UAT form</a>
+        <a href="index.html" class="btn btn-small nav-home">Home</a>
       </nav>
     </div>
   </header>
@@ -138,6 +139,27 @@
     </section>
   </main>
 
+  <!-- Acknowledgement: shown until the tester agrees to take part -->
+  <div class="consent-overlay hidden" id="consent" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <div class="consent-card">
+      <h2 id="consentTitle">Before you begin</h2>
+      <p>Thank you for your interest in testing TurnoverInsight. This website predicts turnover intention from the Likes and Dislikes comments of employees. The test is part of the Final Year Project of Lew Wai How at Asia Pacific University of Technology and Innovation.</p>
+      <ul class="consent-list">
+        <li>The test aims to check if the website works well, is easy to use and gives useful results.</li>
+        <li>Your participation is entirely voluntary, and you are free to stop at any time.</li>
+        <li>Kindly use made-up or sample comments, and please do not enter any real names or real employee data.</li>
+        <li>The result is a prediction based on the comments. It is not a decision about any person.</li>
+        <li>You may download the UAT form now or at any time later from the top bar. After testing, we would appreciate it if you could complete the form and email it back to <b>tp071331@mail.apu.edu.my</b> as an attachment.</li>
+      </ul>
+      <label class="consent-check"><input type="checkbox" id="consentAgree"> I have read and understood the information above, and I am happy to take part in this user acceptance test.</label>
+      <div class="consent-actions">
+        <button class="btn" id="consentOk" disabled>Agree and continue</button>
+        <a class="btn btn-ghost disabled-link" id="consentDownload" href="UAT_Form.pdf" download aria-disabled="true">Agree, continue and download the form</a>
+        <a class="btn btn-ghost" href="index.html">No, thank you</a>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
     <div class="container">
       <p>TurnoverInsight &middot; UAT version. Please do not enter real personal data.</p>
@@ -190,5 +212,6 @@
   </div>
 
   <script src="script.js"></script>
+  <script src="consent.js"></script>
 </body>
 </html>

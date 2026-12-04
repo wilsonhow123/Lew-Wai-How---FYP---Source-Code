@@ -411,3 +411,32 @@ body.modal-open { overflow: hidden; }
 .topic-insight { background: var(--sky); border-radius: 8px; padding: 10px 14px; margin: 6px 0 10px; font-size: 0.9rem; color: #374151; }
 .topic-insight p + p { margin-top: 4px; }
 @media (max-width: 820px) { .topic-row { grid-template-columns: 120px 1fr 64px; } }
+
+/* Acknowledgement window */
+.consent-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(17, 24, 39, 0.65); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.consent-card { background: #fff; border-radius: var(--radius); max-width: 620px; width: 100%; padding: 28px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); max-height: 100%; overflow-y: auto; }
+.consent-card h2 { color: var(--navy); margin-bottom: 10px; }
+.consent-card p { margin-bottom: 10px; }
+.consent-list { margin: 0 0 14px 20px; display: grid; gap: 6px; }
+.consent-check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 18px; font-size: 0.95rem; cursor: pointer; }
+.consent-check input { margin-top: 4px; flex: none; }
+.consent-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Home button on the prediction page stays visible on every screen size */
+.navbar nav a.nav-home { display: inline-block; }
+
+/* Download UAT form button in the navigation bar */
+.navbar nav a.nav-uat { display: inline-block; background: #F59E0B; border-color: #F59E0B; color: #1f2937; font-weight: 600; white-space: nowrap; }
+.navbar nav a.nav-uat:hover { background: #D97706; border-color: #D97706; color: #fff; }
+.consent-actions .disabled-link { opacity: 0.5; pointer-events: none; }
+@media (max-width: 480px) {
+  .nav-uat-long { display: none; }
+  .navbar nav { gap: 8px; }
+  .brand { font-size: 1rem; }
+  .navbar nav a.btn-small { padding: 6px 10px; }
+}
+@media (max-width: 380px) {
+  .brand { font-size: 0; gap: 0; }
+  .brand-mark { font-size: 1rem; }
+  .navbar nav a.btn-small { font-size: 0.85rem; padding: 6px 9px; white-space: nowrap; }
+}
