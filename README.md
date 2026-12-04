@@ -91,14 +91,15 @@ This section runs the pushed image on a cloud server. The steps use an Ubuntu se
    - Instance type: `c7i-flex.large` (2 vCPU and 4 GB memory). The models need about 2 to 3 GB of memory, so a 1 GB or 2 GB instance is too small.
    - Storage: 20 GB gp3. The image needs about 5 GB after it is unpacked, and a pull needs extra space for a short time.
    - Key pair: create one and keep the `.pem` file safe.
-3. In the network settings, create a security group with only two inbound rules:
+3. In the network settings, create a security group with only three inbound rules:
 
 | Port | Type | Source |
 |---|---|---|
 | 22 | SSH | Your own IP address only |
 | 80 | HTTP | 0.0.0.0/0 |
+| 443 | HTTPS | 0.0.0.0/0 |
 
-Do not open port 7860. The container port is mapped to port 80 on the server.
+Do not open port 7860. Nginx receives the traffic on port 80 and port 443. It passes each request to the container.
 
 4. Choose **Launch instance** and wait until the state is **Running**.
 
@@ -156,7 +157,7 @@ chmod 600 ~/app.env
 ```
 docker run -d --name turnover \
   --restart unless-stopped \
-  -p 80:7860 \
+  -p 127.0.0.1:7860:7860 \
   --env-file ~/app.env \
   -e PRELOAD_MODELS=1 \
   --log-opt max-size=10m --log-opt max-file=3 \
@@ -164,23 +165,93 @@ docker run -d --name turnover \
 ```
 - `-d` runs the container in the background. It keeps running after the terminal is closed.
 - `--restart unless-stopped` starts the container again after a crash or a server restart.
-- `-p 80:7860` connects port 80 of the server to port 7860 of the container.
+- `-p 127.0.0.1:7860:7860` opens port 7860 of the container to the server itself only. Users reach the container through Nginx in step 10. Docker port rules skip the Ubuntu firewall, so the `127.0.0.1` part is needed to keep port 7860 closed to the internet.
 - `--log-opt` limits the log size so the disk does not fill up.
 
-### 8. Check the website
+### 8. Check the container
 On the server:
 ```
 docker logs -f turnover
-curl -s localhost/api/health
+curl -s localhost:7860/api/health
 ```
 The log shows that the server is listening when the models are loaded. The health check shows whether the models and Gemini are ready. Press `Ctrl + C` to leave the log.
 
-In the browser open `http://SERVER_PUBLIC_IP`. Use `http`, not `https`, because the server has no certificate.
+### 9. Point the domain to the server
+The website uses the free domain from DigitalPlat FreeDomain. Cloudflare manages its DNS records.
 
-If the page does not open, check these points:
-- The security group has the HTTP rule for port 80.
-- `docker ps` shows the container with the status `Up`.
-- `docker logs turnover` has no error. A container that restarts again and again usually has no memory left. Check the swap with `free -h`.
+1. Give the server a fixed IP address. In the EC2 console open **Network & Security > Elastic IPs**. Choose **Allocate Elastic IP address**. Then choose **Actions > Associate Elastic IP address** and select the instance. The address stays the same after the server stops and starts. An Elastic IP that is not attached to a running instance is still charged.
+2. Register the domain on the DigitalPlat dashboard. Choose **External nameservers** and enter the two nameservers that Cloudflare gives for the domain.
+3. In Cloudflare open **DNS > Records** and add one record:
+
+| Type | Name | Content | Proxy status |
+|---|---|---|---|
+| A | @ | Elastic IP address | DNS only (grey cloud) |
+
+4. Wait until Cloudflare shows the domain as **Active**. Then check on your computer:
+   ```
+   nslookup the_domain_name
+   ```
+   The result must show the Elastic IP address.
+
+### 10. Set up Nginx
+Nginx is a web server. It receives the requests from the internet and passes them to the container on port 7860.
+
+Install Nginx and Certbot:
+```
+sudo apt install -y nginx certbot python3-certbot-nginx
+```
+Create the site file:
+```
+sudo nano /etc/nginx/sites-available/turnover
+```
+Write this configuration:
+```nginx
+server {
+    listen 80;
+    server_name the_domain_name;
+
+    client_max_body_size 20M;
+
+    location / {
+        proxy_pass http://127.0.0.1:7860;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+}
+```
+- `client_max_body_size 20M` raises the upload limit. Nginx accepts only 1 MB by default, so a large batch upload fails with error 413.
+- `proxy_read_timeout 300s` gives the models up to 5 minutes to answer. Nginx stops waiting after 60 seconds by default, so a long prediction fails with error 504.
+
+Turn on the site and remove the default page:
+```
+sudo ln -s /etc/nginx/sites-available/turnover /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+`nginx -t` checks the file for errors. The reload runs only when the check passes.
+
+Check that Nginx reaches the container:
+```
+curl -s localhost/api/health
+```
+The result is the same as in step 8.
+
+### 11. Add HTTPS
+Run this step only after `nslookup` in step 9 shows the Elastic IP address. Certbot gets a free certificate from Let's Encrypt:
+```
+sudo certbot --nginx -d the_domain_name
+```
+Enter an email address and accept the terms. Choose the option to redirect HTTP to HTTPS. Certbot updates the Nginx file by itself.
+
+The certificate lasts 90 days. Certbot renews it automatically. Test the renewal with:
+```
+sudo certbot renew --dry-run
+```
+
+Open the domain name in the browser.
 
 ### Check the disk and memory
 ```
@@ -197,7 +268,7 @@ docker rm turnover
 docker image prune -a -f
 docker pull DOCKER_ID/turnover-insight:latest
 ```
-Then run the command in step 7 again.
+Then run the command in step 7 again. Nginx and the certificate need no change.
 
 ## API
 - `GET /api/health` shows whether the models loaded.
