@@ -142,18 +142,77 @@ function paragraphs(lines) {
   return lines.map(l => '<p class="summary-text">' + esc(l) + '</p>').join("");
 }
 
+/* The AI note has labelled sections. Each one is shown in its own coloured box */
+const SUMMARY_SECTIONS = [
+  { re: /^result$/i, title: "Result", cls: "sec-result", icon: "1" },
+  { re: /^why this result$/i, title: "Why this result", cls: "sec-why", icon: "2" },
+  { re: /^what may be behind it$/i, title: "What may be behind it", cls: "sec-behind", icon: "3" },
+  { re: /^what hr can do$/i, title: "What HR can do", cls: "sec-do", icon: "4" },
+  { re: /^questions to ask$/i, title: "Questions to ask in the conversation", cls: "sec-ask", icon: "5" }
+];
+
+/* Returns a list of sections, or null when the text has no labels (then it is shown as plain paragraphs) */
+function parseSummary(lines) {
+  const sections = [];
+  let cur = null;
+  lines.forEach(raw => {
+    const line = String(raw).replace(/\*+/g, "").replace(/^[#\-\s]+/, "").trim();
+    if (!line) return;
+    const m = line.match(/^([A-Za-z ]{3,30}?)\s*:\s*(.*)$/);
+    const def = m && SUMMARY_SECTIONS.find(d => d.re.test(m[1].trim()));
+    if (def) {
+      cur = { def: def, text: [], items: [] };
+      sections.push(cur);
+      if (m[2]) cur.text.push(m[2]);
+      return;
+    }
+    if (!cur) return;
+    // Accepts "Action (this week):" and also "Action (when) this week:"
+    const item = line.match(/^(action|question)\s*(?:\(([^)]*)\))?\s*(?:\(?\s*(this week|this month|next quarter)\s*\)?)?\s*:\s*(.*)$/i);
+    if (item) {
+      const when = /^when$/i.test(item[2] || "") ? "" : (item[2] || "");
+      cur.items.push({ when: when || item[3] || "", body: item[4] });
+    }
+    else cur.text.push(line);
+  });
+  return sections.length >= 2 ? sections : null;
+}
+
+/* Bold the percentages and colour the words that show the direction of a point */
+function emphasise(text) {
+  return esc(text)
+    .replace(/(\d+%)/g, "<b>$1</b>")
+    .replace(/\b(raised|raise|increased|pushed up)\b/gi, '<span class="w-up">$1</span>')
+    .replace(/\b(lowered|lower|reduced|pushed down)\b/gi, '<span class="w-down">$1</span>');
+}
+
+function sectionsHtml(sections) {
+  return '<div class="sum-grid">' + sections.map((sec, n) => {
+    const d = sec.def;
+    const body = sec.text.map(t => '<p>' + emphasise(t) + '</p>').join("");
+    const items = sec.items.length
+      ? '<ol class="sum-items">' + sec.items.map(it =>
+          '<li>' + (it.when ? '<span class="when">' + esc(it.when) + '</span>' : '') + '<span>' + emphasise(it.body) + '</span></li>').join("") + '</ol>'
+      : "";
+    return '<section class="sum-sec ' + d.cls + '"><h5><span class="sum-icon">' + (n + 1) + '</span>' + d.title + '</h5>' + body + items + '</section>';
+  }).join("") + '</div>';
+}
+
 function summaryInner(r) {
   const ai = aiState.get(r) || { state: "none" };
   if (ai.state === "pending") return '<p class="ai-status">Writing the explanation...</p>';
   if (ai.state === "done") {
-    return '<span class="src-tag ai">Written by AI (Gemini)</span>' + paragraphs(ai.lines) +
-      '<p class="ai-note">The AI wrote this summary from the results above. It does not see the original comments.</p>';
+    const sections = parseSummary(ai.lines);
+    return '<span class="src-tag ai">Written by AI (Gemini)</span>' + (sections ? sectionsHtml(sections) : paragraphs(ai.lines)) +
+      '<p class="ai-note">The AI wrote this summary from the results above. It does not see the original comments. The reasons are possible reasons. HR should confirm them in a conversation.</p>';
   }
   // Standard summary (template). Say why it is shown when the AI summary was expected
   const why = ai.state === "failed" ? " The AI summary could not be loaded, so this one is shown."
     : ai.state === "off" ? " The AI summary is not turned on." : "";
-  return '<span class="src-tag std">Standard summary</span>' + paragraphs(Array.isArray(r.summary) ? r.summary : []) +
-    '<p class="ai-note">Written from a fixed template using the results above.' + why + '</p>';
+  const std = Array.isArray(r.summary) ? r.summary : [];
+  const stdSections = parseSummary(std);
+  return '<span class="src-tag std">Standard summary</span>' + (stdSections ? sectionsHtml(stdSections) : paragraphs(std)) +
+    '<p class="ai-note">Written from a fixed template using the results above. It has no possible reasons and no questions to ask, because only the AI summary writes those.' + why + '</p>';
 }
 
 function refreshSummary(r) {
@@ -553,18 +612,71 @@ function renderOverview() {
     barRow("Moderate priority", prio.Moderate, total, "var(--mid)") +
     barRow("Low priority", prio.Low, total, "var(--low)");
 
-  const section = (title, groups) => {
-    const body = groups && groups.length
-      ? groups.map(g =>
-          barRow(g.name, g.count, g.total) +
-          '<p class="topic-example">Example: &ldquo;' + esc(g.example) + '&rdquo;</p>').join("")
-      : '<p class="muted">No topics can be shown. At least 10 employees with a ' + title + ' comment are needed.</p>';
-    return '<h4 class="topic-title">' + title + ' comments</h4>' + body;
-  };
-
   const g = groupTopics || {};
-  $("topicBars").innerHTML = section("Dislikes", g.Dislikes) + section("Likes", g.Likes) +
+  $("topicBars").innerHTML = topicLegend() + topicSection("Dislikes", g.Dislikes) + topicSection("Likes", g.Likes) +
     '<p class="muted topic-note">These topics come only from the comments in this upload. A different file can give different topics.</p>';
+}
+
+/* ---------- Common topics: size of each topic and the risk groups of its employees ---------- */
+const TOPIC_MIN_FOR_SHARE = 3;   // a topic needs at least this many employees before its High share is compared
+
+/* Adds the number of Low / Medium / High employees to each topic */
+function topicStats(groups) {
+  return (groups || []).map(t => {
+    const mix = { Low: 0, Medium: 0, High: 0 };
+    const known = Array.isArray(t.members);
+    if (known) t.members.forEach(i => { const r = batchResults[i]; if (r && mix[r.category] !== undefined) mix[r.category]++; });
+    return Object.assign({}, t, { mix: mix, hasMix: known });
+  });
+}
+
+/* Plain sentences about the topics. Used on the page and in the PDF */
+function topicInsight(title, stats) {
+  if (!stats.length) return [];
+  const top = stats[0];
+  const out = ["The most common " + title.toLowerCase() + " topic is “" + top.name + "”. It was written by " + top.count + " of " + top.total +
+    " employees (" + Math.round(top.count / top.total * 100) + "%)."];
+  if (stats.every(t => t.hasMix)) {
+    const ranked = stats.filter(t => t.count >= TOPIC_MIN_FOR_SHARE)
+      .map(t => Object.assign({ share: t.mix.High / t.count }, t)).sort((x, y) => y.share - x.share);
+    if (ranked.length && ranked[0].mix.High > 0) {
+      const h = ranked[0];
+      out.push("Employees who wrote about “" + h.name + "” have the highest share of High turnover intention: " +
+        h.mix.High + " of " + h.count + " (" + Math.round(h.share * 100) + "%).");
+    } else if (ranked.length) {
+      out.push("No employee in these topics is in the High turnover intention group.");
+    }
+  }
+  return out;
+}
+
+function topicLegend() {
+  const item = (c, t) => '<span><i style="background:' + c + '"></i>' + t + '</span>';
+  return '<div class="topic-legend">' + item(COLORS.Low, "Low") + item(COLORS.Medium, "Medium") + item(COLORS.High, "High") +
+    '<em>Colour = turnover intention group of the employees in the topic</em></div>';
+}
+
+function topicSection(title, groups) {
+  if (!groups || !groups.length) {
+    return '<h4 class="topic-title">' + title + ' comments</h4>' +
+      '<p class="muted">No topics can be shown. At least 10 employees with a ' + title + ' comment are needed.</p>';
+  }
+  const stats = topicStats(groups);
+  const max = Math.max.apply(null, stats.map(t => t.count));
+  const rows = stats.map(t => {
+    const seg = (cat, color) => t.mix[cat]
+      ? '<i style="width:' + (t.mix[cat] / t.count * 100) + '%;background:' + color + '" title="' + cat + ': ' + t.mix[cat] + '"></i>' : "";
+    const bar = t.hasMix ? seg("Low", COLORS.Low) + seg("Medium", COLORS.Medium) + seg("High", COLORS.High)
+      : '<i style="width:100%;background:var(--blue)"></i>';
+    const detail = t.hasMix ? '<span class="topic-mix">Low ' + t.mix.Low + ' &middot; Medium ' + t.mix.Medium + ' &middot; High ' + t.mix.High + '</span>' : "";
+    return '<div class="topic-row">' +
+      '<span class="topic-name">' + esc(t.name) + '</span>' +
+      '<div class="topic-track"><div class="topic-stack" style="width:' + (t.count / max * 100) + '%">' + bar + '</div></div>' +
+      '<span class="bar-count">' + t.count + ' (' + Math.round(t.count / t.total * 100) + '%)</span>' +
+      '<p class="topic-example">' + detail + 'Example: &ldquo;' + esc(t.example) + '&rdquo;</p></div>';
+  }).join("");
+  const insight = topicInsight(title, stats).map(x => '<p>' + esc(x) + '</p>').join("");
+  return '<h4 class="topic-title">' + title + ' comments</h4>' + rows + '<div class="topic-insight">' + insight + '</div>';
 }
 
 function fillFilter() {
@@ -581,7 +693,7 @@ function hexToRgb(hex) {
 
 /* The PDF font only has basic Latin letters, so other characters are replaced */
 function pdfText(v) {
-  return String(v == null ? "" : v).replace(/[^\x20-\x7E -ÿ]/g, "?");
+  return String(v == null ? "" : v).replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/[^\x20-\x7E -ÿ]/g, "?");
 }
 
 /* Donut chart drawn with filled sectors. parts: [{ label, value, color }] */
@@ -695,29 +807,71 @@ function buildReportPdf() {
   doc.text(doc.splitTextToSize("Retention priority looks at the chance of High turnover intention and the job level. A higher job level gives a higher priority.", W - 2 * M), M, y);
   y += 10;
 
-  // Topics
+  // Topics (bar chart: bar length = employees, colour = turnover intention group)
   const g = groupTopics || {};
+  const ensure = need => { if (y + need > 280) { doc.addPage(); y = 20; } };
+  ensure(40);
   heading("Common topics in this group", y);
-  y += 3;
+  y += 6;
+  const lgx = [["Low", COLORS.Low], ["Medium", COLORS.Medium], ["High", COLORS.High]];
+  lgx.forEach((p, i) => {
+    const c = hexToRgb(p[1]);
+    doc.setFillColor(c[0], c[1], c[2]); doc.rect(M + i * 22, y - 2.6, 3.5, 3.5, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(55, 65, 81);
+    doc.text(p[0], M + i * 22 + 5, y);
+  });
+  doc.setTextColor(107, 114, 128);
+  doc.text("Bar length = number of employees. Colour = turnover intention group.", M + 70, y);
+  y += 7;
   [["Dislikes", g.Dislikes], ["Likes", g.Likes]].forEach(pair => {
     const name = pair[0], groups = pair[1];
-    if (groups && groups.length) {
-      doc.autoTable({
-        startY: y + 3, margin: { left: M, right: M },
-        head: [[name + " topic", "Employees", "Example comment"]],
-        body: groups.map(t => [pdfText(t.name), t.count + " of " + t.total, pdfText(t.example)]),
-        styles: { fontSize: 8.5, cellPadding: 2 }, headStyles: { fillColor: navy },
-        columnStyles: { 0: { cellWidth: 45 }, 1: { cellWidth: 25 } }
-      });
-      y = doc.lastAutoTable.finalY + 2;
-    } else {
+    ensure(24);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(31, 41, 55);
+    doc.text(name + " comments", M, y);
+    y += 5;
+    if (!groups || !groups.length) {
       doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
-      doc.text(name + " comments: no topics can be shown. At least 10 employees with a " + name + " comment are needed.", M, y + 7);
-      y += 11;
+      doc.text("No topics can be shown. At least 10 employees with a " + name + " comment are needed.", M, y + 2);
+      y += 9;
+      return;
     }
+    const stats = topicStats(groups);
+    const max = Math.max.apply(null, stats.map(t => t.count));
+    const barX = M + 52, barW = 85;
+    stats.forEach(t => {
+      ensure(14);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(31, 41, 55);
+      doc.text(doc.splitTextToSize(pdfText(t.name), 50)[0], M, y + 3);
+      doc.setFillColor(233, 237, 242); doc.rect(barX, y, barW, 4, "F");
+      let x = barX;
+      const total = (t.count / max) * barW;
+      const segs = t.hasMix ? [["Low", COLORS.Low], ["Medium", COLORS.Medium], ["High", COLORS.High]] : [["Low", "#3B82C4"]];
+      segs.forEach(sg => {
+        const n = t.hasMix ? t.mix[sg[0]] : t.count;
+        if (!n) return;
+        const w = (n / t.count) * total, c = hexToRgb(sg[1]);
+        doc.setFillColor(c[0], c[1], c[2]); doc.rect(x, y, w, 4, "F");
+        x += w;
+      });
+      doc.setTextColor(107, 114, 128);
+      doc.text(t.count + " (" + Math.round(t.count / t.total * 100) + "%)", barX + barW + 3, y + 3);
+      doc.setFont("helvetica", "italic"); doc.setFontSize(7.5);
+      const ex = "Example: \"" + pdfText(t.example) + "\"";
+      doc.text(doc.splitTextToSize(ex, W - 2 * M - 4)[0], M + 2, y + 8);
+      y += 12;
+    });
+    topicInsight(name, stats).forEach(line => {
+      const wrapped = doc.splitTextToSize(pdfText(line), W - 2 * M);
+      ensure(wrapped.length * 4 + 2);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(55, 65, 81);
+      doc.text(wrapped, M, y + 2);
+      y += wrapped.length * 4 + 2;
+    });
+    y += 4;
   });
+  ensure(8);
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(107, 114, 128);
-  doc.text("These topics come only from the comments in this upload.", M, y + 5);
+  doc.text("These topics come only from the comments in this upload.", M, y + 2);
 
   // Employee table (highest priority first)
   doc.addPage();

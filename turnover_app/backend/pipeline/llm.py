@@ -1,7 +1,9 @@
-# Gemini explanation writer.
-# The website sends the model results (group, probabilities, SHAP values, topics).
-# This module builds the prompt from them and returns Gemini's text.
-# The raw Likes and Dislikes comments are never sent to Gemini.
+# Explanation text written by the Gemini API.
+
+# The website sends the model results (category, probabilities, SHAP values, topics).
+# This module builds the prompt from those results and returns the text from Gemini.
+# The raw Likes and Dislikes text is not sent to Gemini.
+
 import logging
 import os
 import re
@@ -17,8 +19,8 @@ from .summary import phrase
 log = logging.getLogger("turnover.llm")
 
 # SETTINGS
-# Read backend/.env (KEY=value per line). Variables already set in the system are kept.
 def _load_env_file():
+    # Read backend/.env (KEY=value per line). Variables already set in the system are kept.
     path = Path(__file__).resolve().parent.parent / ".env"
     if not path.exists():
         return
@@ -37,13 +39,13 @@ GEMINI_API_KEY = ""
 # Change the model name here if you want another Gemini model.
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_TIMEOUT = 40          # seconds
-# Backup models to try when the main model stays busy (comma separated)
+# Models to try when the main model stays busy, separated by commas (for example GEMINI_FALLBACK_MODELS=model-a,model-b)
 GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MODELS", "").split(",") if m.strip()]
 RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
 MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
 
-# PROMPT
-SYSTEM_PROMPT = """You write a short advisory note about one employee for HR staff and managers who are not data experts. The note explains the result of an employee turnover intention check and gives practical advice.
+# PROMPT (edit this text to change how Gemini writes)
+SYSTEM_PROMPT = """You write a practical advisory note about one employee for HR staff and managers who are not data experts. The note explains the result of an employee turnover intention check and helps HR decide what to do next.
 
 About the check:
 - It reads the Likes and Dislikes comments of one employee plus the job title and the place.
@@ -51,42 +53,50 @@ About the check:
 - The retention priority (Low, Moderate or High) tells HR who to talk to first. It looks at the chance of High turnover intention and the job level, so a senior employee with the same chance gets a higher priority.
 - Each point in the message shows how much it pushed the risk up or down. A bigger push means a bigger effect.
 
-What to write (plain text, 4 short paragraphs, each paragraph starts with the label shown):
-1. "Result:" In 2 sentences, say the group, the chance of High turnover intention, the chance of the other groups if the result is close, and the retention priority with the job level. If the result is close to another group, say so.
-2. "Why this result:" In 3 to 4 sentences, explain the 2 or 3 biggest points. For each point say what it is about, whether it raised or lowered the risk, and what it may mean for this employee in daily work. Link related points when they support each other, for example a negative tone together with a topic about workload. If a point lowered the risk, say what is working well and should be kept. If a positive point still raised the risk, explain that it was less positive than usual for low risk employees.
-3. "What may be behind it:" In 2 to 3 sentences, give the most likely reasons for the pattern, based only on the points and topics in the message. Use careful words such as "may", "could" or "the pattern suggests". Use the main topic of the Dislikes comment if one is given. Make clear that these are possible reasons and HR should confirm them in a conversation.
-4. "What HR can do:" Give 3 specific actions that fit the group, the priority and the reasons above. Each action says what to do and why it helps, for example a one to one talk about workload, a review of pay compared with similar roles, a talk about career steps, a change of tasks or team support. For a High group or a High priority, include one action that should happen soon. For a Low group, focus on keeping the employee engaged. Keep the tone neutral and respectful.
+Write exactly these sections as plain text. Each section starts on a new line with its label and a colon.
+
+Result:
+2 sentences. Say the group, the chance of High turnover intention, the chance of the other groups when the result is close, and the retention priority with the job level. If another group is close, say so and say that the result is not clear cut.
+
+Why this result:
+4 to 5 sentences. Explain the 3 biggest points. For each point say what it is about, whether it raised or lowered the risk, and what it may look like in the daily work of this employee. Then join the points into one story, for example a negative tone together with a workload topic may show an employee who feels overloaded and unheard. Name the one point that matters most. If a point lowered the risk, say what is working well and should be protected. If a positive point still raised the risk, explain that it was less positive than usual for low risk employees.
+
+What may be behind it:
+3 to 4 sentences. Give the 2 or 3 most likely reasons for the pattern, from the most to the least likely. For each reason say which point in the message supports it and what HR should check to confirm or reject it. Use the main topic of the Dislikes comment if one is given. Use careful words such as "may", "could" or "the pattern suggests". Make clear that these are possible reasons and HR must confirm them in a conversation.
+
+What HR can do:
+Write the label alone on its line. Then write 3 lines. Each line starts with "Action (this week):", "Action (this month):" or "Action (next quarter):". Write the real time inside the brackets and never write the word "when". After the colon say what to do, who should do it (for example the direct manager or HR), and why it fits this employee. Use these three kinds of action: one conversation action, one action that removes or reduces the main reason found above, and one action that protects what already works. For a High group or a High priority, at least one action must be "this week". For a Moderate priority, at least one action must be "this month". For a Low group, focus on keeping the employee engaged and use a normal check-in.
+
+Questions to ask:
+Write the label alone on its line. Then write 3 lines. Each line starts with "Question:" and gives one open question the manager can ask in the conversation. The questions must follow from the reasons above, must not hint at the answer and must not be answered with only yes or no. Do not mention the check or the comments in the questions.
 
 Rules:
 - Use only the facts in the message. Do not invent facts, numbers, events or quotes. Do not guess the age, gender, health or personal life of the employee.
-- The result shows patterns in the comments. It does not prove why the employee may leave. Do not state a cause as a fact.
-- Write plain text. Do not use markdown, bullet points, numbers, headings or bold text. Start each paragraph with its label and a colon.
+- The result shows patterns in the comments. It does not prove that the employee will leave or why. Do not state a cause as a fact.
+- Write plain text. Do not use markdown, bullet points, bold text, headings or numbering. Use only the labels above.
 - Use simple everyday words and short sentences. Explain any idea in plain words.
 - Do not use technical terms such as SHAP, model, probability, threshold, cut-off, sentiment score, classifier, feature or algorithm. Do not mention any numbers other than percentages.
-- If the Likes and Dislikes text looked reversed, add one sentence in the first paragraph asking HR to check that the comments were entered in the right boxes.
-- Keep the whole note under 300 words."""
+- If the Likes and Dislikes text looked reversed, add one sentence in the Result section asking HR to check that the comments were entered in the right boxes.
+- Keep the tone neutral and respectful. Keep the whole note under 450 words."""
 
-# Raised when Gemini cannot give a usable answer
+
 class GeminiError(Exception):
     pass
 
 
-# The key comes from .env or the system environment
 def get_api_key():
     return os.environ.get("GEMINI_API_KEY") or GEMINI_API_KEY
 
 
-# True when a key is set
 def is_configured():
     return bool(get_api_key().strip())
 
+
 # Check the data sent by the website
-# Keep only safe characters and cut to the limit
 def _safe_text(value, limit=80):
     return re.sub(r"[^A-Za-z0-9 &/:.,()'\-]", "", str(value))[:limit].strip()
 
 
-# Convert to a number and check the range
 def _number(value, low, high, name):
     try:
         number = float(value)
@@ -97,8 +107,8 @@ def _number(value, low, high, name):
     return number
 
 
-# Check and clean the request body. Only known fields and short text are kept.
 def clean_insight(payload):
+    # Check and clean the request body. Only known fields and short text are kept.
     if not isinstance(payload, dict) or not isinstance(payload.get("result"), dict):
         raise ValueError('The request must contain an object called "result".')
     result = payload["result"]
@@ -113,7 +123,6 @@ def clean_insight(payload):
     probabilities = {name: _number(probabilities_in.get(name), 0, 1, f"Probability of {name}") for name in CLASS_NAMES}
 
 
-    # SHAP list: keep known fields only
     shap = []
     for item in (result.get("shap") or [])[:30]:
         if not isinstance(item, dict) or item.get("feature") not in FIELD_INFO:
@@ -141,8 +150,8 @@ def clean_insight(payload):
         "swapped": bool(result.get("swapped")),
     }
 
+
 # Build the message for Gemini
-# Turn the cleaned result into the text message sent to Gemini
 def build_message(insight):
     pct = lambda p: f"{round(p * 100)}%"
     prob = insight["probabilities"]
@@ -150,7 +159,6 @@ def build_message(insight):
     up = [c for c in ranked if c["value"] > 0][:MAX_FACTORS]
     down = [c for c in ranked if c["value"] < 0][:MAX_FACTORS]
 
-    # One bullet line for one field
     def line(c):
         info = FIELD_INFO[c["feature"]]
         return (
@@ -181,15 +189,15 @@ def build_message(insight):
         parts.append("The Likes and Dislikes text looked reversed, so the model swapped them before scoring.")
     return "\n".join(parts)
 
+
 # Call Gemini
-# Return the explanation as a list of short paragraphs
 def explain(insight):
+    #  Return the explanation as a list of short paragraphs.
     body = {
         "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": build_message(insight)}]}],
         "generationConfig": {"temperature": 0.3, "maxOutputTokens": 4096},
     }
-    # Try the main model first, then the backup models. Each model is retried when busy.
     res = None
     for model in [GEMINI_MODEL] + GEMINI_FALLBACK_MODELS:
         for attempt in range(RETRIES + 1):
@@ -213,7 +221,6 @@ def explain(insight):
             break
         log.info("Gemini model %s is busy, trying the next model if there is one", model)
 
-    # Report errors from Gemini
     if res.status_code != 200:
         try:
             detail = res.json()["error"]["message"]
@@ -222,7 +229,6 @@ def explain(insight):
         log.warning("Gemini returned %s: %s", res.status_code, detail[:300])
         raise GeminiError(f"Gemini returned status {res.status_code}. {detail[:200]}")
 
-    # Read the text from the answer
     try:
         parts = res.json()["candidates"][0]["content"]["parts"]
         text = "".join(p.get("text", "") for p in parts).strip()
@@ -234,4 +240,4 @@ def explain(insight):
     # Plain paragraphs only
     text = re.sub(r"[*#`_]+", "", text)
     paragraphs = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
-    return [p[:1200] for p in paragraphs[:8]]
+    return [p[:1200] for p in paragraphs[:14]]

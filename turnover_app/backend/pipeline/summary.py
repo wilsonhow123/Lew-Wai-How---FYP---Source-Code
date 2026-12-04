@@ -1,6 +1,5 @@
-# Short labels for the SHAP chart and the plain-English summary of one result.
+#  Short labels for the SHAP chart and the natural language summary of one result.
 
-# Field name -> label shown in the chart
 SHORT_LABELS = {
     "Dislikes_sentiment": "Tone of Dislikes",
     "Likes_sentiment": "Tone of Likes",
@@ -16,7 +15,6 @@ SHORT_LABELS = {
     "Dislikes_topic_2_work_life_balance": "Work-life balance",
 }
 
-# Wording for the keyword fields
 KEYWORD_PHRASES = {
     "Dislikes_kw_compensation_ratio": "pay and benefit words",
     "Dislikes_kw_culture_ratio": "culture and team words",
@@ -24,15 +22,26 @@ KEYWORD_PHRASES = {
     "Dislikes_kw_management_ratio": "management words",
 }
 
-# Suggested follow-up for each group
-ADVICE = {
-    "Low": "No action is needed now. Regular check-ins will keep this employee engaged.",
-    "Medium": "A short conversation with this employee is a good idea to understand the concerns early.",
-    "High": "A prompt follow-up by the manager or HR is recommended to discuss the concerns and possible support.",
+# Three actions for each group: (when, text). Used by the standard summary when the AI summary is not shown.
+ACTIONS = {
+    "Low": [
+        ("next quarter", "The direct manager keeps the normal check-in so that this employee stays engaged."),
+        ("next quarter", "The direct manager keeps what the employee likes about the work, as it is working well."),
+        ("next quarter", "HR does not need a special step now and watches for a change in the next survey."),
+    ],
+    "Medium": [
+        ("this month", "The direct manager has a short one to one talk to understand any early concerns."),
+        ("this month", "The direct manager checks the main concern in the Dislikes comment and removes it if it is small."),
+        ("next quarter", "HR follows up to see if the concern has gone down."),
+    ],
+    "High": [
+        ("this week", "The direct manager or HR has a one to one talk to listen to the concerns."),
+        ("this month", "HR and the manager work on the main concern in the Dislikes comment, for example workload, pay or career steps."),
+        ("next quarter", "HR follows up with the employee to check if the situation has improved."),
+    ],
 }
 
 
-# Chart label of a field (Place and Title also show the value)
 def short_label(feature, value):
     if feature == "Place":
         return f"Location: {value}"
@@ -41,7 +50,6 @@ def short_label(feature, value):
     return SHORT_LABELS.get(feature, feature)
 
 
-# Turn a sentiment score (-1 to 1) into a word
 def _tone(v):
     if v <= -0.5:
         return "strongly negative"
@@ -60,8 +68,8 @@ def _topic_name(feature):
     return rest.split("_", 1)[1].replace("_", " ")
 
 
-# Describe one field and its value in a few words
 def phrase(feature, value):
+    # Describe one feature and its input value in a few words.
     if feature == "Dislikes_sentiment":
         return f"a {_tone(value)} Dislikes comment"
     if feature == "Likes_sentiment":
@@ -94,44 +102,50 @@ def phrase(feature, value):
     return feature
 
 
-# Build the summary as a list of short sentences.
-# contributions: list of {feature, input, value}, value = SHAP value for the High class.
-# threshold is not used here.
-def build_summary(title, category, probabilities, threshold, contributions, main_topics, swapped):
+def build_summary(title, category, probabilities, threshold, contributions, main_topics, swapped, priority=None, level_text=None):
+    #  Return the summary as labelled lines (same labels as the AI summary, without the reasons and questions).
+
     pct = lambda p: f"{round(p * 100)}%"
     who = f"This {title}" if title else "This employee"
-    lines = [f"{who} is placed in the {category} turnover intention group."]
 
+    # Result
+    result = f"{who} is placed in the {category} turnover intention group."
     if category == "High":
-        lines.append(f"The chance of High turnover intention is {pct(probabilities['High'])}, which is high enough to place this employee in the High group.")
+        result += f" The chance of High turnover intention is {pct(probabilities['High'])}, which is high enough for the High group."
     else:
-        lines.append(
-            f"The chance of High turnover intention is {pct(probabilities['High'])}, which is not high enough for the High group. "
-            f"The chance of Medium is {pct(probabilities['Medium'])} and the chance of Low is {pct(probabilities['Low'])}, "
-            f"so {category} is the closest group."
+        result += (
+            f" The chance of High turnover intention is {pct(probabilities['High'])}, which is not high enough for the High group."
+            f" The chance of Medium is {pct(probabilities['Medium'])} and the chance of Low is {pct(probabilities['Low'])}, so {category} is the closest group."
         )
+    if priority:
+        result += f" The retention priority is {priority}. It looks at the chance of High turnover intention and the job level ({level_text})."
+    if swapped:
+        result += " The Likes and Dislikes text looked reversed, so the two were switched before scoring. Please check that they were entered in the right boxes."
+    lines = ["Result: " + result]
 
-    # Biggest raising and lowering fields (top 3 each)
+    # Why this result
     ranked = sorted(contributions, key=lambda c: abs(c["value"]), reverse=True)
     up = [c for c in ranked if c["value"] > 0][:3]
     down = [c for c in ranked if c["value"] < 0][:3]
-
+    why = []
     if up:
-        lines.append("What raised the risk most: " + "; ".join(phrase(c["feature"], c["input"]) for c in up) + ".")
+        why.append("What raised the risk most: " + "; ".join(phrase(c["feature"], c["input"]) for c in up) + ".")
     else:
-        lines.append("Nothing raised the risk in a clear way.")
+        why.append("Nothing raised the risk in a clear way.")
     if down:
-        lines.append("What lowered the risk most: " + "; ".join(phrase(c["feature"], c["input"]) for c in down) + ".")
-
-    # Main topics
+        why.append("What lowered the risk most: " + "; ".join(phrase(c["feature"], c["input"]) for c in down) + ".")
     if main_topics.get("Dislikes"):
-        lines.append(f"The Dislikes comment is mainly about {main_topics['Dislikes'].lower()}.")
+        why.append(f"The Dislikes comment is mainly about {main_topics['Dislikes'].lower()}.")
     if main_topics.get("Likes"):
-        lines.append(f"The Likes comment is mainly about {main_topics['Likes'].lower()}.")
+        why.append(f"The Likes comment is mainly about {main_topics['Likes'].lower()}.")
+    lines.append("Why this result: " + " ".join(why))
 
-    if swapped:
-        lines.append("The Likes and Dislikes text looked reversed, so the two were switched before scoring.")
-
-    # Closing advice
-    lines.append(ADVICE[category])
+    # What HR can do. A High priority moves the first action to this week
+    lines.append("What HR can do:")
+    for i, (when, text) in enumerate(ACTIONS[category]):
+        if i == 0 and priority == "High":
+            when = "this week"
+        elif i == 0 and priority == "Moderate" and when == "next quarter":
+            when = "this month"
+        lines.append(f"Action ({when}): {text}")
     return lines

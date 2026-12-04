@@ -67,18 +67,137 @@ Open `http://localhost:7860` in the browser. The log shows `0.0.0.0:7860`. This 
 Check `http://localhost:7860/api/health` to see that the models and Gemini are ready. Press `Ctrl + C` in the terminal to stop the container.
 
 ### Put the image on another computer or server
-1. Log in with `docker login`. Your Docker ID is the user name on hub.docker.com.
+1. Log in with `docker login`. Docker ID is the user name on hub.docker.com.
 2. Create a **Private** repository on hub.docker.com. A public repository can be downloaded by anyone, and the image contains your models.
 3. Push the image:
    ```
-   docker tag turnover-insight DOCKER_ID/turnover-insight:1
-   docker push DOCKER_ID/turnover-insight:1
+   docker tag turnover-insight DOCKER_ID/turnover-insight:latest
+   docker push DOCKER_ID/turnover-insight:latest
    ```
 4. On the server, run `docker login`, then:
    ```
-   docker run -d -p 80:7860 --restart unless-stopped -e GEMINI_API_KEY=GEMINI_KEY -e PRELOAD_MODELS=1 DOCKER_ID/turnover-insight:1
+   docker run -d -p 80:7860 --restart unless-stopped -e GEMINI_API_KEY=GEMINI_KEY -e GEMINI_MODEL=MODEL_NAME -e PRELOAD_MODELS=1 DOCKER_ID/turnover-insight:latest
    ```
    The website opens at the address of the server.
+
+## Deploy on AWS EC2
+
+This section runs the pushed image on a cloud server. The steps use an Ubuntu server on Amazon EC2. Other cloud providers work in the same way, because only Docker is needed on the server.
+
+### 1. Create the server
+1. Open the EC2 console and choose the region closest to the users.
+2. Choose **Launch instance** and use these settings:
+   - Image: Ubuntu Server LTS
+   - Instance type: `c7i-flex.large` (2 vCPU and 4 GB memory). The models need about 2 to 3 GB of memory, so a 1 GB or 2 GB instance is too small.
+   - Storage: 20 GB gp3. The image needs about 5 GB after it is unpacked, and a pull needs extra space for a short time.
+   - Key pair: create one and keep the `.pem` file safe.
+3. In the network settings, create a security group with only two inbound rules:
+
+| Port | Type | Source |
+|---|---|---|
+| 22 | SSH | Your own IP address only |
+| 80 | HTTP | 0.0.0.0/0 |
+
+Do not open port 7860. The container port is mapped to port 80 on the server.
+
+4. Choose **Launch instance** and wait until the state is **Running**.
+
+### 2. Connect to the server
+Use the **Connect** button in the EC2 console, or run this command on your computer:
+```
+ssh -i your-key.pem ubuntu@SERVER_PUBLIC_IP
+```
+The public IP address is in the instance details.
+
+### 3. Install Docker
+Run these commands on the server:
+```
+sudo apt update
+sudo apt install -y docker.io
+sudo systemctl enable --now docker
+sudo usermod -aG docker ubuntu
+```
+Log out and connect again. Then run `docker ps`. An empty table means Docker works.
+
+### 4. Add swap
+Swap is disk space that the system uses when memory is full. It stops the container from being killed during the short memory peak at start-up and during large batch uploads.
+```
+sudo dd if=/dev/zero of=/swapfile bs=1M count=3072
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+Run each command once. Check with `free -h`. The Swap row must show 3.0Gi.
+
+### 5. Pull the image
+```
+docker login
+docker pull DOCKER_ID/turnover-insight:latest
+```
+Use a personal access token with read-only permission as the password. Create it in the Docker Hub account settings.
+
+### 6. Store the Gemini key
+Create an env file on the server so the key does not stay in the command history:
+```
+nano ~/app.env
+```
+Write these two lines. Do not use quotes:
+```
+GEMINI_API_KEY=your_key
+GEMINI_MODEL=MODEL_NAME
+```
+Save with `Ctrl + O` and `Enter`, then exit with `Ctrl + X`. Restrict the file:
+```
+chmod 600 ~/app.env
+```
+
+### 7. Start the container
+```
+docker run -d --name turnover \
+  --restart unless-stopped \
+  -p 80:7860 \
+  --env-file ~/app.env \
+  -e PRELOAD_MODELS=1 \
+  --log-opt max-size=10m --log-opt max-file=3 \
+  DOCKER_ID/turnover-insight:latest
+```
+- `-d` runs the container in the background. It keeps running after the terminal is closed.
+- `--restart unless-stopped` starts the container again after a crash or a server restart.
+- `-p 80:7860` connects port 80 of the server to port 7860 of the container.
+- `--log-opt` limits the log size so the disk does not fill up.
+
+### 8. Check the website
+On the server:
+```
+docker logs -f turnover
+curl -s localhost/api/health
+```
+The log shows that the server is listening when the models are loaded. The health check shows whether the models and Gemini are ready. Press `Ctrl + C` to leave the log.
+
+In the browser open `http://SERVER_PUBLIC_IP`. Use `http`, not `https`, because the server has no certificate.
+
+If the page does not open, check these points:
+- The security group has the HTTP rule for port 80.
+- `docker ps` shows the container with the status `Up`.
+- `docker logs turnover` has no error. A container that restarts again and again usually has no memory left. Check the swap with `free -h`.
+
+### Check the disk and memory
+```
+df -h /
+docker system df
+docker stats turnover
+```
+
+### Update to a new image
+Remove the old image before the pull, so the disk has space for the new one:
+```
+docker stop turnover
+docker rm turnover
+docker image prune -a -f
+docker pull DOCKER_ID/turnover-insight:latest
+```
+Then run the command in step 7 again.
 
 ## API
 - `GET /api/health` shows whether the models loaded.
