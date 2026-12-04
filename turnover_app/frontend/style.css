@@ -432,10 +432,10 @@ body.modal-open { overflow: hidden; }
   .brand { font-size: 1rem; }
   .navbar nav a.btn-small { padding: 6px 10px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .brand { font-size: 0; gap: 0; }
   .brand-mark { font-size: 1rem; }
-  .navbar nav a.btn-small { font-size: 0.85rem; padding: 6px 9px; white-space: nowrap; }
+  .navbar nav a.btn-small { font-size: 0.85rem; padding: 6px 10px; white-space: nowrap; }
 }
 
 /* UAT-only elements stay hidden in the production version */
@@ -455,3 +455,13 @@ html { scroll-padding-top: 84px; }
 .tab.active { background: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3); }
 .tab.active .tab-title::before { content: "\2713  "; }
 .tab:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* Navigation bar on tablets: no wrapped text, fewer links */
+.navbar nav a { white-space: nowrap; }
+@media (max-width: 1000px) {
+  .navbar nav a:not(.btn) { display: none; }
+  .navbar nav { gap: 10px; }
+}
+@media (max-width: 700px) {
+  .nav-uat-long { display: none; }
+}
