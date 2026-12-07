@@ -1,9 +1,9 @@
-/* TurnoverInsight - UAT front end
+/* TurnoverInsight front end
    Plain JavaScript. No framework. */
 
 /* 1. SERVER ADDRESS
    The Flask server also serves this website, so the address below works as it is.
-   If index.html is opened as a file, the page calls the server on this computer (port 7680).
+   If index.html is opened as a file, the page calls the server on this computer (port 5000).
    The page sends:  { "employees": [ { "id", "title", "place", "likes", "dislikes" } ] }
    The server answers: { "results": [ {
    "id": "...",
@@ -15,7 +15,7 @@
    "topics": ["Dislikes: Culture and management", ...],
    "summary": ["sentence", "sentence", ...]
    } ] } */
-const API_BASE = (location.protocol === "file:") ? "http://localhost:7860" : "";
+const API_BASE = (location.protocol === "file:") ? "http://localhost:7860" : location.origin;
 const API_URL = API_BASE + "/api/predict";
 const EXPLAIN_URL = API_BASE + "/api/explain";     // Gemini writes the summary (the key stays on the server)
 const GLOSSARY_URL = API_BASE + "/api/glossary";   // description of every field in the SHAP chart
@@ -758,7 +758,7 @@ function buildReportPdf() {
   doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(navy[0], navy[1], navy[2]);
   doc.text("Turnover Risk Report", M, 20);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
-  doc.text("Created on " + date + "  |  TurnoverInsight (UAT version)", M, 26);
+  doc.text("Created on " + date + "  |  TurnoverInsight" + (window.appMode === "uat" ? " (UAT version)" : ""), M, 26);
 
   const kpis = [["Employees", total], ["High turnover intention", counts.High], ["High retention priority", prio.High]];
   const kw = (W - 2 * M - 8) / 3;

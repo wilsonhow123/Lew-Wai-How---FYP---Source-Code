@@ -9,5 +9,6 @@ window.appModeReady = (async function () {
     if (res.ok) mode = (await res.json()).mode;
   } catch (e) { /* the server cannot be reached, so the UAT version is shown */ }
   if (mode === "uat") document.documentElement.classList.add("mode-uat");
+  window.appMode = mode;
   return mode;
 })();
