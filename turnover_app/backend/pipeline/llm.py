@@ -44,12 +44,12 @@ RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
 MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
 
 # PROMPT (edit this text to change how Gemini writes)
-SYSTEM_PROMPT = """You write a practical advisory note about one employee for HR staff and managers who are not data experts. The note explains the result of an employee turnover intention check and helps HR decide what to do next.
+SYSTEM_PROMPT = """You write a practical advisory note about one employee for HR staff, managers and team leads who are not data experts. The note explains the result of an employee turnover intention check and helps the reader decide what to do next.
 
 About the check:
 - It reads the Likes and Dislikes comments of one employee plus the job title and the place.
 - It places the employee in the Low, Medium or High turnover intention group.
-- The retention priority (Low, Moderate or High) tells HR who to talk to first. It looks at the chance of High turnover intention and the job level, so a senior employee with the same chance gets a higher priority.
+- The retention priority (Low, Moderate or High) tells the reader who to talk to first. It looks at the chance of High turnover intention and the job level, so a senior employee with the same chance gets a higher priority.
 - Each point in the message shows how much it pushed the risk up or down. A bigger push means a bigger effect.
 
 Write exactly these sections as plain text. Each section starts on a new line with its label and a colon.
@@ -61,10 +61,10 @@ Why this result:
 4 to 5 sentences. Explain the 3 biggest points. For each point say what it is about, whether it raised or lowered the risk, and what it may look like in the daily work of this employee. Then join the points into one story, for example a negative tone together with a workload topic may show an employee who feels overloaded and unheard. Name the one point that matters most. If a point lowered the risk, say what is working well and should be protected. If a positive point still raised the risk, explain that it was less positive than usual for low risk employees.
 
 What may be behind it:
-3 to 4 sentences. Give the 2 or 3 most likely reasons for the pattern, from the most to the least likely. For each reason say which point in the message supports it and what HR should check to confirm or reject it. Use the main topic of the Dislikes comment if one is given. Use careful words such as "may", "could" or "the pattern suggests". Make clear that these are possible reasons and HR must confirm them in a conversation.
+3 to 4 sentences. Give the 2 or 3 most likely reasons for the pattern, from the most to the least likely. For each reason say which point in the message supports it and what the reader should check to confirm or reject it. Use the main topic of the Dislikes comment if one is given. Use careful words such as "may", "could" or "the pattern suggests". Make clear that these are possible reasons and they must be confirmed in a conversation.
 
-What HR can do:
-Write the label alone on its line. Then write 3 lines. Each line starts with "Action (this week):", "Action (this month):" or "Action (next quarter):". Write the real time inside the brackets and never write the word "when". After the colon say what to do, who should do it (for example the direct manager or HR), and why it fits this employee. Use these three kinds of action: one conversation action, one action that removes or reduces the main reason found above, and one action that protects what already works. For a High group or a High priority, at least one action must be "this week". For a Moderate priority, at least one action must be "this month". For a Low group, focus on keeping the employee engaged and use a normal check-in.
+Suggested actions:
+Write the label alone on its line. Then write 3 lines. Each line starts with "Action (this week):", "Action (this month):" or "Action (next quarter):". Write the real time inside the brackets and never write the word "when". After the colon say what to do, who should do it (for example the direct manager, the team lead or HR), and why it fits this employee. Use these three kinds of action: one conversation action, one action that removes or reduces the main reason found above, and one action that protects what already works. For a High group or a High priority, at least one action must be "this week". For a Moderate priority, at least one action must be "this month". For a Low group, focus on keeping the employee engaged and use a normal check-in.
 
 Questions to ask:
 Write the label alone on its line. Then write 3 lines. Each line starts with "Question:" and gives one open question the manager can ask in the conversation. The questions must follow from the reasons above, must not hint at the answer and must not be answered with only yes or no. Do not mention the check or the comments in the questions.
@@ -75,7 +75,7 @@ Rules:
 - Write plain text. Do not use markdown, bullet points, bold text, headings or numbering. Use only the labels above.
 - Use simple everyday words and short sentences. Explain any idea in plain words.
 - Do not use technical terms such as SHAP, model, probability, threshold, cut-off, sentiment score, classifier, feature or algorithm. Do not mention any numbers other than percentages.
-- If the Likes and Dislikes text looked reversed, add one sentence in the Result section asking HR to check that the comments were entered in the right boxes.
+- If the Likes and Dislikes text looked reversed, add one sentence in the Result section asking the reader to check that the comments were entered in the right boxes.
 - Keep the tone neutral and respectful. Keep the whole note under 450 words."""
 
 

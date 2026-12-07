@@ -27,17 +27,17 @@ ACTIONS = {
     "Low": [
         ("next quarter", "The direct manager keeps the normal check-in so that this employee stays engaged."),
         ("next quarter", "The direct manager keeps what the employee likes about the work, as it is working well."),
-        ("next quarter", "HR does not need a special step now and watches for a change in the next survey."),
+        ("next quarter", "No special step is needed now. The manager or HR watches for a change in the next survey."),
     ],
     "Medium": [
         ("this month", "The direct manager has a short one to one talk to understand any early concerns."),
         ("this month", "The direct manager checks the main concern in the Dislikes comment and removes it if it is small."),
-        ("next quarter", "HR follows up to see if the concern has gone down."),
+        ("next quarter", "The manager or HR follows up to see if the concern has gone down."),
     ],
     "High": [
-        ("this week", "The direct manager or HR has a one to one talk to listen to the concerns."),
-        ("this month", "HR and the manager work on the main concern in the Dislikes comment, for example workload, pay or career steps."),
-        ("next quarter", "HR follows up with the employee to check if the situation has improved."),
+        ("this week", "The direct manager or team lead has a one to one talk to listen to the concerns."),
+        ("this month", "The manager, team lead or HR work on the main concern in the Dislikes comment, for example workload, pay or career steps."),
+        ("next quarter", "The manager or HR follows up with the employee to check if the situation has improved."),
     ],
 }
 
@@ -140,8 +140,8 @@ def build_summary(title, category, probabilities, threshold, contributions, main
         why.append(f"The Likes comment is mainly about {main_topics['Likes'].lower()}.")
     lines.append("Why this result: " + " ".join(why))
 
-    # What HR can do. A High priority moves the first action to this week
-    lines.append("What HR can do:")
+    # Suggested actions. A High priority moves the first action to this week
+    lines.append("Suggested actions:")
     for i, (when, text) in enumerate(ACTIONS[category]):
         if i == 0 and priority == "High":
             when = "this week"

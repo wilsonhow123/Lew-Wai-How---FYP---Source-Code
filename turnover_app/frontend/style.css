@@ -389,7 +389,7 @@ body.modal-open { overflow: hidden; }
 .sec-ask .sum-icon { background: #6B5CC7; }
 .sum-items { list-style: none; display: grid; gap: 8px; margin-top: 6px; }
 .sum-items li { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; color: #374151; background: #fff; border-radius: 6px; padding: 8px 10px; }
-.when { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; background: var(--navy); color: #fff; border-radius: 999px; padding: 2px 9px; margin-top: 2px; }
+.when { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; background: var(--navy); color: #fff; border-radius: 999px; padding: 2px 9px; margin-top: 2px; min-width: 7.4rem; text-align: center; white-space: nowrap; }
 .w-up { color: var(--high); font-weight: 600; }
 .w-down { color: var(--low); font-weight: 600; }
 
@@ -464,4 +464,10 @@ html { scroll-padding-top: 84px; }
 }
 @media (max-width: 700px) {
   .nav-uat-long { display: none; }
+}
+
+/* On phones the time label sits above the action text */
+@media (max-width: 480px) {
+  .sum-items li { flex-direction: column; gap: 6px; }
+  .when { min-width: 0; align-self: flex-start; }
 }

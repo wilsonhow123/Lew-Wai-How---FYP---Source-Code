@@ -138,7 +138,7 @@ const SUMMARY_SECTIONS = [
   { re: /^result$/i, title: "Result", cls: "sec-result", icon: "1" },
   { re: /^why this result$/i, title: "Why this result", cls: "sec-why", icon: "2" },
   { re: /^what may be behind it$/i, title: "What may be behind it", cls: "sec-behind", icon: "3" },
-  { re: /^what hr can do$/i, title: "What HR can do", cls: "sec-do", icon: "4" },
+  { re: /^(suggested actions|what hr can do)$/i, title: "Suggested actions", cls: "sec-do", icon: "4" },
   { re: /^questions to ask$/i, title: "Questions to ask in the conversation", cls: "sec-ask", icon: "5" }
 ];
 
@@ -195,7 +195,7 @@ function summaryInner(r) {
   if (ai.state === "done") {
     const sections = parseSummary(ai.lines);
     return '<span class="src-tag ai">Written by AI (Gemini)</span>' + (sections ? sectionsHtml(sections) : paragraphs(ai.lines)) +
-      '<p class="ai-note">The AI wrote this summary from the results above. It does not see the original comments. The reasons are possible reasons. HR should confirm them in a conversation.</p>';
+      '<p class="ai-note">The AI wrote this summary from the results above. It does not see the original comments. The reasons are possible reasons. Please confirm them in a conversation.</p>';
   }
   // Standard summary (template). Say why it is shown when the AI summary was expected
   const why = ai.state === "failed" ? " The AI summary could not be loaded, so this one is shown."
