@@ -1,0 +1,547 @@
+Department,count
+software development,1601
+engineering,781
+operations and maintenance and support,589
+quality assurance and testing,588
+finance,570
+production and manufacturing,436
+retail and b2c sales,420
+engineering and manufacturing,402
+banking operations,384
+information technology consulting,360
+sales support and operations,344
+after sales service and repair,303
+operations,281
+accounting and taxation,275
+information technology infrastructure services,257
+supply chain management and logistics,244
+other,240
+enterprise and b2b sales,231
+unknown,231
+marketing,218
+information technology,217
+bfsi and investments and trading,208
+back office,201
+business intelligence and analytics,175
+service delivery,172
+information technology network,155
+procurement and purchase,147
+production,136
+bd and pre sales,126
+construction engineering,123
+human resources operations,122
+information technology support,121
+recruitment and talent acquisition,103
+stores and material management,102
+operations support,102
+information technology security,97
+non voice,97
+general insurance,88
+customer success,76
+product management and technology,74
+management,72
+construction and manufacturing,68
+administration,58
+devops,58
+data science and machine learning,56
+voice and blended,56
+telecom,54
+business process quality,50
+hardware,49
+life insurance,48
+dba and data warehousing,47
+investment banking and private equity and vc,46
+employee relations,45
+occupational health and safety,34
+corporate training,30
+management consulting,29
+retail store operations,29
+learning,26
+health information,23
+power supply and distribution,22
+audit and control,22
+human resources business advisory,21
+legal operations,21
+trading and asset and health management,21
+community health and safety,20
+customer success and service and operations,18
+research and development,16
+sales,16
+engineering and hardware and network,16
+payroll and transactions,15
+facility management,15
+administration and staff,14
+aviation engineering,14
+security office,14
+operations and strategy,13
+digital marketing,13
+strategic management,12
+ui and ux,12
+data science and analytics,12
+quality assurance,11
+quality,10
+ecommerce operations,10
+architecture and interior design,10
+marketing research and insights,10
+business,9
+import and export,9
+corporate communication,9
+front office and guest services,9
+finance and accounting,9
+human resources,9
+security and fraud,9
+information technology and information security,8
+teaching and training,8
+top management,8
+other hospital staff,8
+production and manufacturing and engineering,8
+compensation and benefits,7
+power generation,6
+financial services,6
+imaging and diagnostics,6
+health and fitness,5
+pharmaceutical and technology,5
+quality control,5
+design,5
+project and program management,5
+airline services,5
+sales and marketing,5
+customer service,5
+doctor,5
+service,5
+paint shop,5
+recruitment marketing and trading,4
+treasury,4
+procurement and supply chain,4
+marketing and communication,4
+merchandising and planning,4
+automotive,4
+content management,4
+manufacturing,4
+csr and sustainability,4
+supply chain management,4
+subject and specialization teacher,4
+supplier quality,4
+process shop,4
+spare parts,4
+technician,4
+mining,4
+analyst,3
+collection,3
+validation,3
+development,3
+category management and operations,3
+finance and accounts,3
+sales executive,3
+weld shop,3
+treasury and forex,3
+maintenance,3
+events and banquet,3
+workshop,3
+advertising and creative,3
+assessment and advisory,3
+editing,3
+corporate affairs,3
+insurance,3
+accounts payable,3
+home appliances,2
+electrical and electronics,2
+testing,2
+data entry,2
+product management,2
+social and public service,2
+animation and effects,2
+sound and light and technical support,2
+supervisor,2
+plant engineering,2
+professional lighting,2
+purchase,2
+tool room,2
+tas,2
+automobiles,2
+record to report,2
+transmission,2
+technical,2
+learning and development,2
+civil,2
+project commercial,2
+assembly line,2
+dealer development,2
+electrical,2
+production and quality,2
+store,2
+paintshop,2
+machine shop,2
+cae,2
+mechanical maintenance,2
+commercial,2
+planning,2
+other and bfsi and investments and trading,2
+front office,2
+production planning and control,2
+product line,2
+customer support,2
+sap material management,2
+vendor quality assurance,2
+project management,2
+engineering research and development,2
+electrical engineering,2
+surveying,2
+fire,2
+sap,2
+automobile,2
+tech support,1
+information and i and d,1
+db,1
+data engineering,1
+cis,1
+cash app,1
+business analyst,1
+education,1
+contract management,1
+risk management and compliance,1
+success factors,1
+sharepoint,1
+product life cycle management,1
+fsbi,1
+accounting payable,1
+sap sales and distribution,1
+fte,1
+compliance,1
+software,1
+network,1
+business operations,1
+demand planning,1
+oracle financial functional consulting,1
+microsoft dynamics,1
+creative,1
+migration,1
+sap ariba,1
+cloud devops,1
+other and bw,1
+insights and data,1
+consulting,1
+data analytics,1
+test lead,1
+backup,1
+claims specialist,1
+europe csd,1
+sr anaiyst,1
+test engineering,1
+retail,1
+language teacher,1
+sap bo consulting,1
+pricing,1
+sccm administration,1
+salesforce,1
+aviation and aerospace,1
+security,1
+ims,1
+operations analyst,1
+air conditioning technician,1
+hvav,1
+junior engineering,1
+refrigerator cabinet foaming,1
+spare part,1
+cco,1
+consumer support,1
+management information system,1
+channel sales,1
+f and b service,1
+quality control and assurance,1
+electrical maintenance,1
+sales office,1
+power electronic,1
+forklift operator,1
+domestic product,1
+solar,1
+production planning,1
+finance and commercial,1
+store manager,1
+quality analytics,1
+service engineering,1
+ges es,1
+iot,1
+building services and metro system management,1
+sports staff and management,1
+automation,1
+auto cad,1
+bms operator,1
+system air conditioning,1
+port and maritime operations,1
+pcb production,1
+material management,1
+electronic,1
+air conditioner,1
+retail sales,1
+stores and material,1
+technical publications,1
+international business,1
+cac,1
+ssc,1
+technical services,1
+transmission assembly,1
+engine testing,1
+component development and material management,1
+power transmission,1
+proto build,1
+driveline,1
+supplier quality engineering,1
+dimensional engineering,1
+truck production,1
+recovery,1
+product quality assurance,1
+territory executive,1
+spare business,1
+fire and safety,1
+diploma in electrical,1
+legal,1
+engine powertrain,1
+transmission machining,1
+trading lighting,1
+collction,1
+logistics,1
+cae durability,1
+manufacturing quality assurance,1
+production machine shop,1
+system integration and architecture,1
+powertrain development center,1
+taxation,1
+production paint shop,1
+power transmission and distribution,1
+dispatch,1
+supplier quality development,1
+build and validation,1
+quality engineering,1
+product cost management,1
+auto sector vehicle assembly,1
+mantraly,1
+marketing executive,1
+shipping and maritime,1
+calibration,1
+computer operator,1
+automative,1
+human resources recruitment,1
+service center,1
+estate teem,1
+university level educator,1
+meditech solution,1
+product development,1
+legal and regulatory,1
+welder ibr,1
+commercial vehicle loan,1
+hard buket,1
+payment chaser,1
+branch commercial,1
+document control,1
+ad cdmm,1
+cdmm,1
+permanent selling,1
+collection executive,1
+dac,1
+work shop,1
+manufacturing automobiles,1
+group legal,1
+fire office,1
+hvac,1
+product quality,1
+engine emission testing,1
+transmission and vtu,1
+planning and scheduling,1
+management information system executive,1
+validation engineering,1
+machining,1
+paint shop maintenance,1
+flight and airport operations,1
+autoinspekt,1
+mechanical,1
+empg,1
+transmission engineering,1
+commissioning and testing professional,1
+buying and sourcing,1
+locomotives,1
+casting,1
+commercial executive,1
+twe,1
+service manpower training,1
+electrican maintenance,1
+service training,1
+maruti suzuki me jo mil jaye,1
+direction,1
+quality care manager,1
+emm,1
+revamp,1
+paint maitel,1
+temporary workman,1
+apprentice training,1
+emmm,1
+project engineering,1
+sales and distribution manesar,1
+relations manager maruti suzuki,1
+engine,1
+downstream,1
+healthcare and life science,1
+other and production and manufacturing and engineering,1
+welder,1
+sales and dispatch,1
+applied innovation exchange,1
+software engineering,1
+computer operations,1
+other and vehicle inspection,1
+project management consulting,1
+quality manager,1
+casting core area,1
+psma,1
+computer operater,1
+car mechanic,1
+life skills and eca teacher,1
+mechanical workshop,1
+assembly shop,1
+as mc,1
+vgr,1
+as,1
+beauty and personal care,1
+unix support,1
+supply chain procurement,1
+sales finance,1
+spare parts sales,1
+warehousing management,1
+as and mb,1
+after sales services and documentation and customer satisfaction,1
+accidental and spaerparts and workshoop,1
+es and mp,1
+mechanical maintenance and alto th gear made,1
+imm,1
+sales and service,1
+pantshop,1
+financial service,1
+performance testing,1
+engen shop,1
+cloud,1
+security services,1
+other and engineering and hardware and network,1
+wald shop,1
+sourcing manager,1
+kms,1
+technical publication,1
+air and conditioning repair and installation,1
+factory automation,1
+banking,1
+pldm,1
+mri,1
+healthcare,1
+mr coil manufacturing,1
+project execution,1
+warehousing manpower supervisor,1
+other and project and program management,1
+customer relations management,1
+life science,1
+paid media campaigns team corporate marketing setup,1
+injection moulding,1
+in and process quality assurance,1
+process tool assembly,1
+hvac line production,1
+plant maintenance,1
+mold design,1
+dat,1
+detailing,1
+molding,1
+strategic and top management,1
+groupit,1
+digital manufacturing,1
+technical specialist,1
+appc,1
+business process outsourcing,1
+painter,1
+training and development,1
+cashier and commercial,1
+used car,1
+central tool room,1
+technical training,1
+commercial vehicles business unit,1
+ipr,1
+accounts receivable,1
+salesforce marketing cloud,1
+crash and safety,1
+warranty manager,1
+resources management,1
+new project implimentation,1
+spare parts retail sales,1
+nursing,1
+new parts development and quality assurance,1
+central analytics,1
+advance engineering,1
+infrastructure planning,1
+new vehicle launch management,1
+methad quality,1
+ts technical services,1
+vehicle engineering,1
+spare parts automobile,1
+material engineering,1
+vig,1
+cmm metrology,1
+order management,1
+operations quality engine,1
+other supplier quality,1
+chain design and erc,1
+electric vehicle,1
+customer relations manager,1
+order to cash,1
+central maintenance,1
+manuf n sc,1
+product manager,1
+powertrain planning,1
+cloud infrastructure services,1
+vendor development,1
+executive back office,1
+manufacturing engineering,1
+mechanic,1
+mechanical engineering,1
+tourism services,1
+manufacturing quality,1
+ev subsidy claim,1
+operations and maintenance,1
+commercial vehicle,1
+electrician maintenance,1
+customer experience manager,1
+yas,1
+sales and marketing manager,1
+fruits and vegetables,1
+shipping engineering and technical,1
+prolife,1
+chaprashi,1
+auto denter,1
+training,1
+python development,1
+core shop machine operator,1
+spare parts procurement,1
+product line operations,1
+commercial vehicles,1
+machine shop production,1
+telecaller,1
+accembly,1
+manual testing,1
+manufacturing operations,1
+diploma dme,1
+pe and die shop,1
+fire safety,1
+sales and marketing management,1
+consumer durable,1
+environment health and safety manager,1
+commecial,1
+rural business,1
+in shop sales promoter,1
+lighting,1
+consumer,1
+stores,1
+human resources compliance,1
+infrastructure and development,1
+retrofit sales,1
+upstream,1
+sales retrofit,1
+electrical design,1
+safety office,1
+consumer service,1
+simulation research and development,1
+wiring harness,1
+fitting,1

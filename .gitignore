@@ -1,8 +1,8 @@
 .env
+!.env.example
 __pycache__
 *.pyc
 .venv
 catboost_info
 models
-reports
-data/csv
+!/turnover_app/backend/models/

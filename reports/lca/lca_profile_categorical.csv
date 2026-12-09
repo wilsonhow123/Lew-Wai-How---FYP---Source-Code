@@ -1,0 +1,4 @@
+Class_label,Size,Title_top3,Place_top3,Department_top3,Month_top3,Quarter_top3,Likes_is_provided_top3,Dislikes_is_provided_top3
+Class 1,2850,other(1186); senior consultant(150); consultant(109),bangalore(471); pune(424); mumbai(260),software development(302); other(193); engineering(151),8(455); 6(419); 7(377),3(1088); 2(1064); 1(698),1(2794); 0(56),1(2777); 0(73)
+Class 2,6255,other(2448); senior consultant(312); consultant(299),pune(991); bangalore(981); mumbai(622),software development(910); engineering(376); other(331),8(924); 7(885); 6(881),3(2376); 2(2137); 1(1742),1(6175); 0(80),1(6072); 0(183)
+Class 3,4296,other(2052); consultant(175); associate consultant(129),pune(614); bangalore(464); unknown(392),software development(389); other(336); engineering(254),8(651); 7(618); 6(521),3(1662); 2(1382); 1(1252),1(4233); 0(63),1(4144); 0(152)

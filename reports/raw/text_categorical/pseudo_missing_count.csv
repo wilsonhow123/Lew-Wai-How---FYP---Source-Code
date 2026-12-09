@@ -1,0 +1,35 @@
+column,value,count,percentage
+Date,none,14075,16.34
+Department,none,27221,31.61
+Dislikes,none,23558,27.36
+Dislikes,nil,116,0.13
+Dislikes,not applicable,41,0.05
+Dislikes,..,32,0.04
+Dislikes,...,26,0.03
+Dislikes,--,6,0.01
+Dislikes,---,5,0.01
+Dislikes,null,2,0.0
+Dislikes,nan,2,0.0
+Dislikes,not available,2,0.0
+Dislikes,todo,1,0.0
+Job_type,none,57867,67.2
+Likes,none,20939,24.31
+Likes,nil,33,0.04
+Likes,..,29,0.03
+Likes,not applicable,23,0.03
+Likes,...,17,0.02
+Likes,---,5,0.01
+Likes,n.a.,3,0.0
+Likes,not available,2,0.0
+Likes,null,1,0.0
+Likes,--,1,0.0
+Likes,??,1,0.0
+Likes,not specified,1,0.0
+Likes,todo,1,0.0
+Place,none,18676,21.69
+Place,..,2,0.0
+Place,nil,1,0.0
+Place,...,1,0.0
+Title,none,4122,4.79
+Title,..,1,0.0
+Title,not applicable,1,0.0
