@@ -43,6 +43,15 @@ GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GEMINI_FALLBACK_MOD
 RETRIES = 3                 # extra tries when Gemini is busy (429, 500, 503)
 MAX_FACTORS = 4              # how many raising and lowering fields go into the prompt
 
+# TIMELINES
+# Fixed timelines, so the same group and priority always get the same timelines.
+# Order: (conversation action, action that reduces the main reason, action that protects what works)
+TIMELINES = {
+    "urgent":   ("this week",    "this month",        "ongoing"),
+    "moderate": ("this month",   "next quarter",      "ongoing"),
+    "low":      ("next quarter", "next review cycle", "ongoing"),
+}
+
 # PROMPT (edit this text to change how Gemini writes)
 SYSTEM_PROMPT = """You write a practical advisory note about one employee for HR staff, managers and team leads who are not data experts. The note explains the result of an employee turnover intention check and helps the reader decide what to do next.
 
@@ -64,7 +73,7 @@ What may be behind it:
 3 to 4 sentences. Give the 2 or 3 most likely reasons for the pattern, from the most to the least likely. For each reason say which point in the message supports it and what the reader should check to confirm or reject it. Use the main topic of the Dislikes comment if one is given. Use careful words such as "may", "could" or "the pattern suggests". Make clear that these are possible reasons and they must be confirmed in a conversation.
 
 Suggested actions:
-Write the label alone on its line. Then write 3 lines. Each line starts with "Action (this week):", "Action (this month):" or "Action (next quarter):". Write the real time inside the brackets and never write the word "when". After the colon say what to do, who should do it (for example the direct manager, the team lead or HR), and why it fits this employee. Use these three kinds of action: one conversation action, one action that removes or reduces the main reason found above, and one action that protects what already works. For a High group or a High priority, at least one action must be "this week". For a Moderate priority, at least one action must be "this month". For a Low group, focus on keeping the employee engaged and use a normal check-in.
+Write the label alone on its line. Then write 3 lines in this order: the conversation action, the action that reduces the main reason found above, and the action that protects what already works. Each line starts with "Action (" plus the timeline given for that action in the message, then "):". Use the timelines exactly as given and never change them. Never write the word "when". After the colon say what to do, who should do it (for example the direct manager, the team lead or HR), and why it fits this employee. The reason must name the main reason or the strength found above. Do not use the group name as the reason. For the protect action, name the strength from the points that lowered the risk or from the topics. For a Low group, keep the conversation a normal check-in about staying engaged.
 
 Questions to ask:
 Write the label alone on its line. Then write 3 lines. Each line starts with "Question:" and gives one open question the manager can ask in the conversation. The questions must follow from the reasons above, must not hint at the answer and must not be answered with only yes or no. Do not mention the check or the comments in the questions.
@@ -150,6 +159,15 @@ def clean_insight(payload):
     }
 
 
+# Pick the timelines of the three actions. The stronger of the group and the priority decides.
+def pick_timelines(category, priority):
+    if category == "High" or priority == "High":
+        return TIMELINES["urgent"]
+    if category == "Medium" or priority == "Moderate":
+        return TIMELINES["moderate"]
+    return TIMELINES["low"]
+
+
 # Build the message for Gemini
 def build_message(insight):
     pct = lambda p: f"{round(p * 100)}%"
@@ -186,6 +204,13 @@ def build_message(insight):
     ]
     if insight["swapped"]:
         parts.append("The Likes and Dislikes text looked reversed, so the model swapped them before scoring.")
+
+    # Fixed timelines for the Suggested actions section
+    talk, fix, protect = pick_timelines(insight["category"], insight["priority"])
+    parts += [
+        "",
+        f"Timelines to use: conversation action ({talk}), reason action ({fix}), protect action ({protect}).",
+    ]
     return "\n".join(parts)
 
 
